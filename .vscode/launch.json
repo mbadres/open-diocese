@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Server",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/server/cmd/server",
+      "cwd": "${workspaceFolder}/server",
+      "preLaunchTask": "go generate",
+      "env": {
+        "PORT": "8080"
+      },
+      "serverReadyAction": {
+        "pattern": "listening on :([0-9]+)",
+        "uriFormat": "http://localhost:%s/api/docs/",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Server-Tests",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/server/internal/api",
+      "cwd": "${workspaceFolder}/server",
+      "preLaunchTask": "go generate"
+    }
+  ]
+}

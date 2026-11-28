@@ -1,0 +1,26 @@
+// Package person contains the domain model for people.
+// It knows nothing about HTTP; the api package translates between the two.
+package person
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+// ErrNotFound is returned when no person with the requested id exists.
+var ErrNotFound = errors.New("person not found")
+
+// Person is a human being registered in a diocese.
+type Person struct {
+	ID         uuid.UUID
+	GivenName  string
+	FamilyName string
+}
+
+// Store gives access to stored people.
+type Store interface {
+	List(ctx context.Context) ([]Person, error)
+	Get(ctx context.Context, id uuid.UUID) (Person, error)
+}

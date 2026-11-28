@@ -1,0 +1,87 @@
+openapi: 3.0.3
+info:
+  title: open-diocese API
+  version: 0.1.0
+servers:
+  - url: /api/v1
+paths:
+  /ping:
+    get:
+      operationId: ping
+      summary: Liveness check
+      responses:
+        "200":
+          description: The server is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PingResponse"
+  /people:
+    get:
+      operationId: listPeople
+      summary: List all people
+      responses:
+        "200":
+          description: All people.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Person"
+  /people/{id}:
+    get:
+      operationId: getPerson
+      summary: Get a single person
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The person.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          description: The id is not a valid UUID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No person with this id exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    PingResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+    Person:
+      type: object
+      required: [id, givenName, familyName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        givenName:
+          type: string
+        familyName:
+          type: string
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
