@@ -17,6 +17,7 @@ import (
 
 // Error defines model for Error.
 type Error struct {
+	// Message Example: The id is not a valid UUID.
 	Message string `json:"message"`
 }
 
@@ -27,8 +28,8 @@ type Person struct {
 	Id         openapi_types.UUID `json:"id"`
 }
 
-// PingResponse defines model for PingResponse.
-type PingResponse struct {
+// Pong defines model for Pong.
+type Pong struct {
 	// Status Example: ok
 	Status string `json:"status"`
 }
@@ -314,7 +315,7 @@ type PingResponseObject interface {
 	VisitPingResponse(w http.ResponseWriter) error
 }
 
-type Ping200JSONResponse PingResponse
+type Ping200JSONResponse Pong
 
 func (response Ping200JSONResponse) VisitPingResponse(w http.ResponseWriter) error {
 

@@ -15,7 +15,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PingResponse"
+                $ref: "#/components/schemas/Pong"
   /people:
     get:
       operationId: listPeople
@@ -61,7 +61,7 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
-    PingResponse:
+    Pong:
       type: object
       required: [status]
       properties:
@@ -85,3 +85,4 @@ components:
       properties:
         message:
           type: string
+          example: "The id is not a valid UUID."

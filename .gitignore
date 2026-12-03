@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Go debug binaries created by VS Code / Delve (F5)
+__debug_bin*
+
+# Compiled binaries
+/server/bin/
+
+# Local environment files with secrets (keep the examples)
+.env
+.env.*
+!.env.example

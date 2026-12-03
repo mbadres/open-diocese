@@ -40,7 +40,7 @@ func TestPing(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
-	if got := decode[PingResponse](t, rec); got.Status != "ok" {
+	if got := decode[Pong](t, rec); got.Status != "ok" {
 		t.Errorf("status field = %q, want ok", got.Status)
 	}
 }

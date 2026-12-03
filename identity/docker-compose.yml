@@ -4,6 +4,8 @@ services:
   proxy:
     image: ${TRAEFIK_IMAGE}
     restart: unless-stopped
+    security_opt:
+      - label=disable
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
