@@ -9,12 +9,25 @@
       "program": "${workspaceFolder}/server/cmd/server",
       "cwd": "${workspaceFolder}/server",
       "preLaunchTask": "go generate",
-      "env": {
-        "PORT": "8080"
-      },
+      "envFile": "${workspaceFolder}/server/.env",
       "serverReadyAction": {
         "pattern": "listening on :([0-9]+)",
         "uriFormat": "http://localhost:%s/api/docs/",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Web-Client",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/web-client/cmd/web-client",
+      "cwd": "${workspaceFolder}/web-client",
+      "preLaunchTask": "go generate (web-client)",
+      "envFile": "${workspaceFolder}/web-client/.env",
+      "serverReadyAction": {
+        "pattern": "listening on :([0-9]+)",
+        "uriFormat": "http://localhost:%s/people",
         "action": "openExternally"
       }
     },

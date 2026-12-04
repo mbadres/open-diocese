@@ -5,7 +5,14 @@
 __debug_bin*
 
 # Compiled binaries
-/server/bin/
+bin/
+# `go build ./cmd/<name>` without -o drops the binary into the module root
+/server/server
+/web-client/web-client
+
+# Test coverage output
+*.out
+coverage.html
 
 # Local environment files with secrets (keep the examples)
 .env

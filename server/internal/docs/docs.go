@@ -14,11 +14,13 @@ import (
 //go:embed index.html init.js scalar.js
 var files embed.FS
 
-// Paths under which the spec and the reference page are served.
-const (
-	SpecPath = "/api/v1/openapi.yaml"
-	DocsPath = "/api/docs/"
-)
+// DocsPath is where the reference page is served. It is not versioned:
+// the page always shows the spec it is given.
+const DocsPath = "/api/docs/"
+
+// specFile is the spec's file name next to the reference page.
+// init.js loads it relatively, so the page needs no knowledge of the API version.
+const specFile = "openapi.yaml"
 
 // contentSecurityPolicy only allows resources from this server.
 // Scalar injects its styles at runtime, hence 'unsafe-inline' for styles only.
@@ -30,12 +32,11 @@ const contentSecurityPolicy = "default-src 'self'; " +
 	"connect-src 'self'; " +
 	"frame-ancestors 'none'"
 
-// Register adds the spec and the reference page to mux.
+// Register adds the reference page to mux, with the spec served next to it.
+// The canonical, versioned spec URL is served by the api package, not here,
+// so it stays available when the reference page is disabled.
 func Register(mux *http.ServeMux, spec []byte) {
-	mux.HandleFunc("GET "+SpecPath, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/yaml")
-		_, _ = w.Write(spec)
-	})
+	mux.HandleFunc("GET "+DocsPath+specFile, ServeSpec(spec))
 
 	fileServer := http.StripPrefix(DocsPath, http.FileServerFS(files))
 	mux.Handle("GET "+DocsPath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43,4 +44,12 @@ func Register(mux *http.ServeMux, spec []byte) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		fileServer.ServeHTTP(w, r)
 	}))
+}
+
+// ServeSpec returns a handler that answers with the raw OpenAPI document.
+func ServeSpec(spec []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml")
+		_, _ = w.Write(spec)
+	}
 }

@@ -5,9 +5,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/mbadres/open-diocese/server/internal/api"
+	"github.com/mbadres/open-diocese/server/internal/docs"
 	"github.com/mbadres/open-diocese/server/internal/person"
 )
 
@@ -22,11 +24,20 @@ func envOr(key, fallback string) string {
 func main() {
 	addr := ":" + envOr("PORT", "8080")
 
+	// Fail on typos instead of silently picking a default.
+	docsEnabled, err := strconv.ParseBool(envOr("API_DOCS_ENABLED", "true"))
+	if err != nil {
+		log.Fatalf("API_DOCS_ENABLED: %v", err)
+	}
+
 	// In-memory store with sample data until the database layer exists.
 	store := person.NewMemoryStore(person.SamplePeople()...)
 
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.NewRouter(api.NewServer(store)))
+	mux.Handle("/api/", api.NewRouter(api.NewServer(store), api.Options{Docs: docsEnabled}))
+	if docsEnabled {
+		log.Printf("API reference enabled at %s", docs.DocsPath)
+	}
 
 	srv := &http.Server{
 		Addr:              addr,

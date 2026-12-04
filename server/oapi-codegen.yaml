@@ -5,3 +5,6 @@ generate:
   models: true
   std-http-server: true
   strict-server: true
+output-options:
+  # Go initialisms: ID instead of Id, URL instead of Url.
+  name-normalizer: ToCamelCaseWithInitialisms

@@ -25,7 +25,7 @@ type Error struct {
 type Person struct {
 	FamilyName string             `json:"familyName"`
 	GivenName  string             `json:"givenName"`
-	Id         openapi_types.UUID `json:"id"`
+	ID         openapi_types.UUID `json:"id"`
 }
 
 // Pong defines model for Pong.
@@ -259,7 +259,7 @@ func (response ListPeople200JSONResponse) VisitListPeopleResponse(w http.Respons
 }
 
 type GetPersonRequestObject struct {
-	Id openapi_types.UUID `json:"id"`
+	ID openapi_types.UUID `json:"id"`
 }
 
 type GetPersonResponseObject interface {
@@ -412,7 +412,7 @@ func (sh *strictHandler) ListPeople(w http.ResponseWriter, r *http.Request) {
 func (sh *strictHandler) GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request GetPersonRequestObject
 
-	request.Id = id
+	request.ID = id
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.GetPerson(ctx, request.(GetPersonRequestObject))

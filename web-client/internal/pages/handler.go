@@ -9,7 +9,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/google/uuid"
-
 )
 
 // Register adds the HTML pages to mux.

@@ -1,0 +1,10 @@
+# Configuration for oapi-codegen. Regenerate with: go generate ./...
+# The contract is owned by the server; the frontend only consumes it.
+package: apiclient
+output: client.gen.go
+generate:
+  models: true
+  client: true
+output-options:
+  # Go initialisms: ID instead of Id, URL instead of Url.
+  name-normalizer: ToCamelCaseWithInitialisms

@@ -8,18 +8,25 @@ import (
 	"testing"
 
 	"github.com/mbadres/open-diocese/server/internal/person"
+	"github.com/mbadres/open-diocese/server/openapi"
 )
 
 const knownID = "6f1c2a9e-3b4d-4c1a-9e2f-1a2b3c4d5e01"
 
-func newTestRouter() http.Handler {
-	return NewRouter(NewServer(person.NewMemoryStore(person.SamplePeople()...)))
+func newTestRouter(opts Options) http.Handler {
+	return NewRouter(NewServer(person.NewMemoryStore(person.SamplePeople()...)), opts)
 }
 
+// do sends a request to a router with all optional features enabled.
 func do(t *testing.T, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	return doWith(t, Options{Docs: true}, method, path)
+}
+
+func doWith(t *testing.T, opts Options, method, path string) *httptest.ResponseRecorder {
+	t.Helper()
 	rec := httptest.NewRecorder()
-	newTestRouter().ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	newTestRouter(opts).ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 	return rec
 }
 
@@ -69,7 +76,7 @@ func TestGetPerson(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
 	got := decode[Person](t, rec)
-	if got.Id.String() != knownID || got.GivenName != "Max" {
+	if got.ID.String() != knownID || got.GivenName != "Max" {
 		t.Errorf("got %+v, want id %s with given name Max", got, knownID)
 	}
 }
@@ -92,6 +99,25 @@ func TestServesSpec(t *testing.T) {
 	}
 }
 
+// The reference page loads the spec relatively, so it must also be served next to it.
+func TestServesSpecNextToDocsPage(t *testing.T) {
+	rec := do(t, http.MethodGet, "/api/docs/openapi.yaml")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.HasPrefix(rec.Body.String(), "openapi:") {
+		t.Errorf("body does not look like an OpenAPI document")
+	}
+}
+
+// BasePath is defined in Go and in openapi.yaml; this keeps the two in sync.
+func TestBasePathMatchesSpec(t *testing.T) {
+	want := "servers:\n  - url: " + BasePath + "\n"
+	if !strings.Contains(string(openapi.Spec), want) {
+		t.Errorf("openapi.yaml servers[0].url does not match BasePath %q", BasePath)
+	}
+}
+
 func TestServesDocsPage(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/docs/")
 	if rec.Code != http.StatusOK {
@@ -99,6 +125,19 @@ func TestServesDocsPage(t *testing.T) {
 	}
 	if rec.Header().Get("Content-Security-Policy") == "" {
 		t.Error("missing Content-Security-Policy header")
+	}
+}
+
+func TestDocsDisabled(t *testing.T) {
+	off := Options{Docs: false}
+	for _, path := range []string{"/api/docs/", "/api/docs/openapi.yaml"} {
+		if rec := doWith(t, off, http.MethodGet, path); rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s: status = %d, want %d", path, rec.Code, http.StatusNotFound)
+		}
+	}
+	// The spec stays available: clients generate code from it.
+	if rec := doWith(t, off, http.MethodGet, "/api/v1/openapi.yaml"); rec.Code != http.StatusOK {
+		t.Errorf("GET /api/v1/openapi.yaml: status = %d, want %d", rec.Code, http.StatusOK)
 	}
 }
 

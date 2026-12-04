@@ -13,6 +13,19 @@
         "reveal": "silent",
         "panel": "shared"
       }
+    },
+    {
+      "label": "go generate (web-client)",
+      "type": "shell",
+      "command": "go generate ./...",
+      "options": {
+        "cwd": "${workspaceFolder}/web-client"
+      },
+      "problemMatcher": ["$go"],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      }
     }
   ]
 }
