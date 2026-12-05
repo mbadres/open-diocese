@@ -19,14 +19,14 @@ var (
 )
 
 // fakeAPI answers like the real server would, without needing it to run.
-func fakeAPI(t *testing.T) *People {
+func fakeAPI(t *testing.T) *Persons {
 	t.Helper()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /people", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /persons", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`[{"id":"` + anna.String() + `","givenName":"Anna","familyName":"Gerges"}]`))
 	})
-	mux.HandleFunc("GET /people/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /persons/{id}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.PathValue("id") {
 		case anna.String():
@@ -45,7 +45,7 @@ func fakeAPI(t *testing.T) *People {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewPeople(client)
+	return NewPersons(client)
 }
 
 func TestList(t *testing.T) {

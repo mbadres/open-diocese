@@ -1,27 +1,11 @@
 package pages
 
-// layout wraps every page in the shared HTML skeleton.
-// The page content is passed in as children.
-templ layout(title string) {
-	<!DOCTYPE html>
-	<html lang="en">
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title }</title>
-		</head>
-		<body>
-			{ children... }
-		</body>
-	</html>
-}
-
-// PeoplePage lists all people with a link to each detail page.
-templ PeoplePage(people []Person) {
-	@layout("People") {
-		<h1>People</h1>
-		if len(people) == 0 {
-			<p>No people yet.</p>
+// PersonsPage lists all persons with a link to each detail page.
+templ PersonsPage(persons []Person) {
+	@layout("Persons") {
+		<h1>Persons</h1>
+		if len(persons) == 0 {
+			<p>No persons yet.</p>
 		} else {
 			<table>
 				<thead>
@@ -31,7 +15,7 @@ templ PeoplePage(people []Person) {
 					</tr>
 				</thead>
 				<tbody>
-					for _, p := range people {
+					for _, p := range persons {
 						<tr>
 							<td><a href={ personURL(p) }>{ p.GivenName }</a></td>
 							<td>{ p.FamilyName }</td>
@@ -46,7 +30,7 @@ templ PeoplePage(people []Person) {
 // PersonPage shows the details of a single person.
 templ PersonPage(p Person) {
 	@layout(p.GivenName + " " + p.FamilyName) {
-		<p><a href="/people">← All people</a></p>
+		<p><a href="/persons">← All persons</a></p>
 		<h1>{ p.GivenName } { p.FamilyName }</h1>
 		<dl>
 			<dt>Given name</dt>
@@ -61,5 +45,5 @@ templ PersonPage(p Person) {
 
 // personURL builds the link to a person's detail page.
 func personURL(p Person) templ.SafeURL {
-	return templ.SafeURL("/people/" + p.ID.String())
+	return templ.SafeURL("/persons/" + p.ID.String())
 }

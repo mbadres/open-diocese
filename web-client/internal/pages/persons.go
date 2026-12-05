@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// ErrNotFound is returned by a PeopleService when the requested person does not exist.
+// ErrNotFound is returned by a PersonsService when the requested person does not exist.
 var ErrNotFound = errors.New("not found")
 
 // Person is the view model the pages render.
@@ -18,9 +18,9 @@ type Person struct {
 	FamilyName string
 }
 
-// PeopleService is what the pages need to read people.
+// PersonsService is what the pages need to read persons.
 // It will be implemented on top of the generated API client.
-type PeopleService interface {
+type PersonsService interface {
 	List(ctx context.Context) ([]Person, error)
 	Get(ctx context.Context, id uuid.UUID) (Person, error)
 }

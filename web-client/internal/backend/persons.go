@@ -13,37 +13,37 @@ import (
 	"github.com/mbadres/open-diocese/web-client/internal/pages"
 )
 
-// People implements pages.PeopleService on top of the JSON API.
-type People struct {
+// Persons implements pages.PersonsService on top of the JSON API.
+type Persons struct {
 	client apiclient.ClientWithResponsesInterface
 }
 
-// Compile-time check that People satisfies the interface the pages expect.
-var _ pages.PeopleService = (*People)(nil)
+// Compile-time check that Persons satisfies the interface the pages expect.
+var _ pages.PersonsService = (*Persons)(nil)
 
-// NewPeople returns a People service that talks to the API through client.
-func NewPeople(client apiclient.ClientWithResponsesInterface) *People {
-	return &People{client: client}
+// NewPersons returns a Persons service that talks to the API through client.
+func NewPersons(client apiclient.ClientWithResponsesInterface) *Persons {
+	return &Persons{client: client}
 }
 
-// List returns all people.
-func (s *People) List(ctx context.Context) ([]pages.Person, error) {
-	res, err := s.client.ListPeopleWithResponse(ctx)
+// List returns all persons.
+func (s *Persons) List(ctx context.Context) ([]pages.Person, error) {
+	res, err := s.client.ListPersonsWithResponse(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list people: %w", err)
+		return nil, fmt.Errorf("list persons: %w", err)
 	}
 	if res.JSON200 == nil {
-		return nil, unexpected("list people", res.HTTPResponse)
+		return nil, unexpected("list persons", res.HTTPResponse)
 	}
-	people := make([]pages.Person, 0, len(*res.JSON200))
+	persons := make([]pages.Person, 0, len(*res.JSON200))
 	for _, p := range *res.JSON200 {
-		people = append(people, toPage(p))
+		persons = append(persons, toPage(p))
 	}
-	return people, nil
+	return persons, nil
 }
 
 // Get returns the person with the given id, or pages.ErrNotFound.
-func (s *People) Get(ctx context.Context, id uuid.UUID) (pages.Person, error) {
+func (s *Persons) Get(ctx context.Context, id uuid.UUID) (pages.Person, error) {
 	res, err := s.client.GetPersonWithResponse(ctx, id)
 	if err != nil {
 		return pages.Person{}, fmt.Errorf("get person %s: %w", id, err)

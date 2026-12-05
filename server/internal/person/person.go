@@ -1,4 +1,4 @@
-// Package person contains the domain model for people.
+// Package person contains the domain model for persons.
 // It knows nothing about HTTP; the api package translates between the two.
 package person
 
@@ -19,7 +19,7 @@ type Person struct {
 	FamilyName string
 }
 
-// Store gives access to stored people.
+// Store gives access to stored persons.
 type Store interface {
 	List(ctx context.Context) ([]Person, error)
 	Get(ctx context.Context, id uuid.UUID) (Person, error)

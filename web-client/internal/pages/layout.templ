@@ -1,0 +1,44 @@
+package pages
+
+// appName is shown in the header and in every page title.
+// Kept in one place because the product name may still change.
+const appName = "open-diocese"
+
+// layout wraps every page in the shared HTML skeleton:
+// header with navigation, the page content as children, and a footer.
+templ layout(title string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } · { appName }</title>
+		</head>
+		<body>
+			@header()
+			<main>
+				{ children... }
+			</main>
+			@footer()
+		</body>
+	</html>
+}
+
+// header shows the product name and the main navigation.
+templ header() {
+	<header>
+		<a href="/">{ appName }</a>
+		<nav aria-label="Main">
+			<ul>
+				<li><a href="/persons">Persons</a></li>
+			</ul>
+		</nav>
+	</header>
+}
+
+// footer closes every page.
+templ footer() {
+	<footer>
+		<p>{ appName }</p>
+	</footer>
+}

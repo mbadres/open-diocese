@@ -33,7 +33,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	pages.Register(mux, backend.NewPeople(client))
+	pages.Register(mux, backend.NewPersons(client))
 
 	srv := &http.Server{
 		Addr:              addr,

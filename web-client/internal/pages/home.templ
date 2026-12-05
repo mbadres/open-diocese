@@ -1,0 +1,35 @@
+package pages
+
+// section is an entry on the home page that leads to one area of the application.
+type section struct {
+	Title       string
+	Description string
+	URL         templ.SafeURL
+}
+
+// sections lists the areas shown on the home page, in display order.
+// Add an entry here when a new area (module) gets its own pages.
+var sections = []section{
+	{
+		Title:       "Persons",
+		Description: "Browse the persons registered in the diocese.",
+		URL:         "/persons",
+	},
+}
+
+// HomePage is the start page. It is static on purpose,
+// so it renders even when the API is unavailable.
+templ HomePage() {
+	@layout("Home") {
+		<h1>Welcome to { appName }</h1>
+		<p>The church registry for dioceses and their parishes.</p>
+		<ul>
+			for _, s := range sections {
+				<li>
+					<a href={ s.URL }>{ s.Title }</a>
+					<p>{ s.Description }</p>
+				</li>
+			}
+		</ul>
+	}
+}

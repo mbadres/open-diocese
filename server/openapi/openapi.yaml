@@ -16,20 +16,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Pong"
-  /people:
+  /persons:
     get:
-      operationId: listPeople
-      summary: List all people
+      operationId: listPersons
+      summary: List all persons
       responses:
         "200":
-          description: All people.
+          description: All persons.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/Person"
-  /people/{id}:
+  /persons/{id}:
     get:
       operationId: getPerson
       summary: Get a single person

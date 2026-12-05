@@ -1,5 +1,5 @@
 // Package pages serves the server-rendered HTML pages (templ).
-// Handlers read data through PeopleService and never touch the server's domain layer.
+// Handlers read data through PersonsService and never touch the server's domain layer.
 package pages
 
 import (
@@ -12,23 +12,28 @@ import (
 )
 
 // Register adds the HTML pages to mux.
-func Register(mux *http.ServeMux, people PeopleService) {
-	mux.HandleFunc("GET /people", func(w http.ResponseWriter, r *http.Request) {
-		list, err := people.List(r.Context())
+func Register(mux *http.ServeMux, persons PersonsService) {
+	// {$} matches only "/" itself; without it, "/" would catch every unknown path.
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		render(w, r, HomePage())
+	})
+
+	mux.HandleFunc("GET /persons", func(w http.ResponseWriter, r *http.Request) {
+		list, err := persons.List(r.Context())
 		if err != nil {
 			serverError(w, err)
 			return
 		}
-		render(w, r, PeoplePage(list))
+		render(w, r, PersonsPage(list))
 	})
 
-	mux.HandleFunc("GET /people/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /persons/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := uuid.Parse(r.PathValue("id"))
 		if err != nil {
 			http.NotFound(w, r)
 			return
 		}
-		p, err := people.Get(r.Context(), id)
+		p, err := persons.Get(r.Context(), id)
 		if errors.Is(err, ErrNotFound) {
 			http.NotFound(w, r)
 			return

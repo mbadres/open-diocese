@@ -36,11 +36,11 @@ type Pong struct {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// ListPeople List all people
-	// (GET /people)
-	ListPeople(w http.ResponseWriter, r *http.Request)
+	// ListPersons List all persons
+	// (GET /persons)
+	ListPersons(w http.ResponseWriter, r *http.Request)
 	// GetPerson Get a single person
-	// (GET /people/{id})
+	// (GET /persons/{id})
 	GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Ping Liveness check
 	// (GET /ping)
@@ -56,11 +56,11 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(http.Handler) http.Handler
 
-// ListPeople operation middleware
-func (siw *ServerInterfaceWrapper) ListPeople(w http.ResponseWriter, r *http.Request) {
+// ListPersons operation middleware
+func (siw *ServerInterfaceWrapper) ListPersons(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListPeople(w, r)
+		siw.Handler.ListPersons(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -231,22 +231,22 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ping", wrapper.Ping)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people", wrapper.ListPeople)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}", wrapper.GetPerson)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/persons", wrapper.ListPersons)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/persons/{id}", wrapper.GetPerson)
 
 	return m
 }
 
-type ListPeopleRequestObject struct {
+type ListPersonsRequestObject struct {
 }
 
-type ListPeopleResponseObject interface {
-	VisitListPeopleResponse(w http.ResponseWriter) error
+type ListPersonsResponseObject interface {
+	VisitListPersonsResponse(w http.ResponseWriter) error
 }
 
-type ListPeople200JSONResponse []Person
+type ListPersons200JSONResponse []Person
 
-func (response ListPeople200JSONResponse) VisitListPeopleResponse(w http.ResponseWriter) error {
+func (response ListPersons200JSONResponse) VisitListPersonsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -331,11 +331,11 @@ func (response Ping200JSONResponse) VisitPingResponse(w http.ResponseWriter) err
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// ListPeople List all people
-	// (GET /people)
-	ListPeople(ctx context.Context, request ListPeopleRequestObject) (ListPeopleResponseObject, error)
+	// ListPersons List all persons
+	// (GET /persons)
+	ListPersons(ctx context.Context, request ListPersonsRequestObject) (ListPersonsResponseObject, error)
 	// GetPerson Get a single person
-	// (GET /people/{id})
+	// (GET /persons/{id})
 	GetPerson(ctx context.Context, request GetPersonRequestObject) (GetPersonResponseObject, error)
 	// Ping Liveness check
 	// (GET /ping)
@@ -384,23 +384,23 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
-// ListPeople operation middleware
-func (sh *strictHandler) ListPeople(w http.ResponseWriter, r *http.Request) {
-	var request ListPeopleRequestObject
+// ListPersons operation middleware
+func (sh *strictHandler) ListPersons(w http.ResponseWriter, r *http.Request) {
+	var request ListPersonsRequestObject
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ListPeople(ctx, request.(ListPeopleRequestObject))
+		return sh.ssi.ListPersons(ctx, request.(ListPersonsRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListPeople")
+		handler = middleware(handler, "ListPersons")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListPeopleResponseObject); ok {
-		if err := validResponse.VisitListPeopleResponse(w); err != nil {
+	} else if validResponse, ok := response.(ListPersonsResponseObject); ok {
+		if err := validResponse.VisitListPersonsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

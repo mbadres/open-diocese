@@ -14,7 +14,7 @@ import (
 const knownID = "6f1c2a9e-3b4d-4c1a-9e2f-1a2b3c4d5e01"
 
 func newTestRouter(opts Options) http.Handler {
-	return NewRouter(NewServer(person.NewMemoryStore(person.SamplePeople()...)), opts)
+	return NewRouter(NewServer(person.NewMemoryStore(person.SamplePersons()...)), opts)
 }
 
 // do sends a request to a router with all optional features enabled.
@@ -59,19 +59,19 @@ func TestPingRejectsPost(t *testing.T) {
 	}
 }
 
-func TestListPeople(t *testing.T) {
-	rec := do(t, http.MethodGet, "/api/v1/people")
+func TestListPersons(t *testing.T) {
+	rec := do(t, http.MethodGet, "/api/v1/persons")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
 	got := decode[[]Person](t, rec)
-	if len(got) != len(person.SamplePeople()) {
-		t.Fatalf("len = %d, want %d", len(got), len(person.SamplePeople()))
+	if len(got) != len(person.SamplePersons()) {
+		t.Fatalf("len = %d, want %d", len(got), len(person.SamplePersons()))
 	}
 }
 
 func TestGetPerson(t *testing.T) {
-	rec := do(t, http.MethodGet, "/api/v1/people/"+knownID)
+	rec := do(t, http.MethodGet, "/api/v1/persons/"+knownID)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -82,7 +82,7 @@ func TestGetPerson(t *testing.T) {
 }
 
 func TestGetPersonNotFound(t *testing.T) {
-	rec := do(t, http.MethodGet, "/api/v1/people/00000000-0000-4000-8000-000000000000")
+	rec := do(t, http.MethodGet, "/api/v1/persons/00000000-0000-4000-8000-000000000000")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
 	}
@@ -142,7 +142,7 @@ func TestDocsDisabled(t *testing.T) {
 }
 
 func TestGetPersonInvalidID(t *testing.T) {
-	rec := do(t, http.MethodGet, "/api/v1/people/not-a-uuid")
+	rec := do(t, http.MethodGet, "/api/v1/persons/not-a-uuid")
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
 	}

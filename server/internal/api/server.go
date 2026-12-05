@@ -10,15 +10,15 @@ import (
 // Server implements the generated StrictServerInterface.
 // Handlers stay thin: they call the domain layer and map its types to API types.
 type Server struct {
-	people person.Store
+	persons person.Store
 }
 
 // Compile-time check that Server satisfies the generated interface.
 var _ StrictServerInterface = (*Server)(nil)
 
 // NewServer returns a Server backed by the given person store.
-func NewServer(people person.Store) *Server {
-	return &Server{people: people}
+func NewServer(persons person.Store) *Server {
+	return &Server{persons: persons}
 }
 
 // Ping is a liveness check: it answers as long as the server is running.
@@ -26,14 +26,14 @@ func (s *Server) Ping(_ context.Context, _ PingRequestObject) (PingResponseObjec
 	return Ping200JSONResponse{Status: "ok"}, nil
 }
 
-// ListPeople returns all people.
-func (s *Server) ListPeople(ctx context.Context, _ ListPeopleRequestObject) (ListPeopleResponseObject, error) {
-	people, err := s.people.List(ctx)
+// ListPersons returns all persons.
+func (s *Server) ListPersons(ctx context.Context, _ ListPersonsRequestObject) (ListPersonsResponseObject, error) {
+	persons, err := s.persons.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	resp := make(ListPeople200JSONResponse, 0, len(people))
-	for _, p := range people {
+	resp := make(ListPersons200JSONResponse, 0, len(persons))
+	for _, p := range persons {
 		resp = append(resp, toAPIPerson(p))
 	}
 	return resp, nil
@@ -41,7 +41,7 @@ func (s *Server) ListPeople(ctx context.Context, _ ListPeopleRequestObject) (Lis
 
 // GetPerson returns a single person or 404.
 func (s *Server) GetPerson(ctx context.Context, req GetPersonRequestObject) (GetPersonResponseObject, error) {
-	p, err := s.people.Get(ctx, req.ID)
+	p, err := s.persons.Get(ctx, req.ID)
 	if errors.Is(err, person.ErrNotFound) {
 		return GetPerson404JSONResponse{Message: "person not found"}, nil
 	}

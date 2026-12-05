@@ -27,7 +27,7 @@
       "envFile": "${workspaceFolder}/web-client/.env",
       "serverReadyAction": {
         "pattern": "listening on :([0-9]+)",
-        "uriFormat": "http://localhost:%s/people",
+        "uriFormat": "http://localhost:%s/",
         "action": "openExternally"
       }
     },
@@ -39,6 +39,13 @@
       "program": "${workspaceFolder}/server/internal/api",
       "cwd": "${workspaceFolder}/server",
       "preLaunchTask": "go generate"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Server + Web-Client",
+      "configurations": ["Server", "Web-Client"],
+      "stopAll": true
     }
   ]
 }

@@ -107,14 +107,14 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
-	// ListPeople List all people
+	// ListPersons List all persons
 	//
-	// Corresponds with GET /people (the `ListPeople` operationId).
-	ListPeople(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /persons (the `ListPersons` operationId).
+	ListPersons(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPerson Get a single person
 	//
-	// Corresponds with GET /people/{id} (the `GetPerson` operationId).
+	// Corresponds with GET /persons/{id} (the `GetPerson` operationId).
 	GetPerson(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// Ping Liveness check
@@ -123,11 +123,11 @@ type ClientInterface interface {
 	Ping(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
-// ListPeople List all people
+// ListPersons List all persons
 //
-// Corresponds with GET /people (the `ListPeople` operationId).
-func (c *Client) ListPeople(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListPeopleRequest(c.Server)
+// Corresponds with GET /persons (the `ListPersons` operationId).
+func (c *Client) ListPersons(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPersonsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (c *Client) ListPeople(ctx context.Context, reqEditors ...RequestEditorFn) 
 
 // GetPerson Get a single person
 //
-// Corresponds with GET /people/{id} (the `GetPerson` operationId).
+// Corresponds with GET /persons/{id} (the `GetPerson` operationId).
 func (c *Client) GetPerson(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetPersonRequest(c.Server, id)
 	if err != nil {
@@ -168,8 +168,8 @@ func (c *Client) Ping(ctx context.Context, reqEditors ...RequestEditorFn) (*http
 	return c.Client.Do(req)
 }
 
-// NewListPeopleRequest constructs an http.Request for the ListPeople method
-func NewListPeopleRequest(server string) (*http.Request, error) {
+// NewListPersonsRequest constructs an http.Request for the ListPersons method
+func NewListPersonsRequest(server string) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -177,7 +177,7 @@ func NewListPeopleRequest(server string) (*http.Request, error) {
 		return nil, err
 	}
 
-	operationPath := "/people"
+	operationPath := "/persons"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -211,7 +211,7 @@ func NewGetPersonRequest(server string, id openapi_types.UUID) (*http.Request, e
 		return nil, err
 	}
 
-	operationPath := "/people/" + pathParam0
+	operationPath := "/persons/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -300,18 +300,18 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
-	// ListPeopleWithResponse List all people
+	// ListPersonsWithResponse List all persons
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /people (the `ListPeople` operationId).
-	ListPeopleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPeopleResponse, error)
+	// Corresponds with GET /persons (the `ListPersons` operationId).
+	ListPersonsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPersonsResponse, error)
 
 	// GetPersonWithResponse Get a single person
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /people/{id} (the `GetPerson` operationId).
+	// Corresponds with GET /persons/{id} (the `GetPerson` operationId).
 	GetPersonWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetPersonResponse, error)
 
 	// PingWithResponse Liveness check
@@ -322,7 +322,7 @@ type ClientWithResponsesInterface interface {
 	PingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PingResponse, error)
 }
 
-type ListPeopleResponse struct {
+type ListPersonsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
@@ -330,17 +330,17 @@ type ListPeopleResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListPeopleResponse) GetJSON200() *[]Person {
+func (r ListPersonsResponse) GetJSON200() *[]Person {
 	return r.JSON200
 }
 
 // GetBody returns the raw response body bytes
-func (r ListPeopleResponse) GetBody() []byte {
+func (r ListPersonsResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r ListPeopleResponse) Status() string {
+func (r ListPersonsResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -348,7 +348,7 @@ func (r ListPeopleResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ListPeopleResponse) StatusCode() int {
+func (r ListPersonsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -356,7 +356,7 @@ func (r ListPeopleResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListPeopleResponse) ContentType() string {
+func (r ListPersonsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -459,24 +459,24 @@ func (r PingResponse) ContentType() string {
 	return ""
 }
 
-// ListPeopleWithResponse List all people
+// ListPersonsWithResponse List all persons
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /people (the `ListPeople` operationId).
-func (c *ClientWithResponses) ListPeopleWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPeopleResponse, error) {
-	rsp, err := c.ListPeople(ctx, reqEditors...)
+// Corresponds with GET /persons (the `ListPersons` operationId).
+func (c *ClientWithResponses) ListPersonsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPersonsResponse, error) {
+	rsp, err := c.ListPersons(ctx, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListPeopleResponse(rsp)
+	return ParseListPersonsResponse(rsp)
 }
 
 // GetPersonWithResponse Get a single person
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /people/{id} (the `GetPerson` operationId).
+// Corresponds with GET /persons/{id} (the `GetPerson` operationId).
 func (c *ClientWithResponses) GetPersonWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetPersonResponse, error) {
 	rsp, err := c.GetPerson(ctx, id, reqEditors...)
 	if err != nil {
@@ -498,15 +498,15 @@ func (c *ClientWithResponses) PingWithResponse(ctx context.Context, reqEditors .
 	return ParsePingResponse(rsp)
 }
 
-// ParseListPeopleResponse parses an HTTP response from a ListPeopleWithResponse call
-func ParseListPeopleResponse(rsp *http.Response) (*ListPeopleResponse, error) {
+// ParseListPersonsResponse parses an HTTP response from a ListPersonsWithResponse call
+func ParseListPersonsResponse(rsp *http.Response) (*ListPersonsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListPeopleResponse{
+	response := &ListPersonsResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

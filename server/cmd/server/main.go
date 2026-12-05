@@ -31,7 +31,7 @@ func main() {
 	}
 
 	// In-memory store with sample data until the database layer exists.
-	store := person.NewMemoryStore(person.SamplePeople()...)
+	store := person.NewMemoryStore(person.SamplePersons()...)
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api.NewRouter(api.NewServer(store), api.Options{Docs: docsEnabled}))
