@@ -67,7 +67,8 @@ Single repo, one Go module per subproject (no Go workspace).
   `go tool shadcn-templ add <name>` (config: `components.json`, theme:
   `assets/css/globals.css`). Owned code; review the diff after `add`.
 - `internal/pages` gets the app info via `Register`; templates read it with `app(ctx)`
-  (title, header, footer).
+  (title, header, footer). The footer shows version and environment except in
+  `production` (no release fingerprinting).
 - `internal/security/` — middleware wrapping the whole web-client: strict CSP (`'self'`
   only, no inline scripts/styles/handlers), nosniff, `X-Frame-Options`, `Referrer-Policy`,
   COOP/CORP, `Permissions-Policy`, and `Cache-Control: no-store` by default (pages hold
