@@ -38,7 +38,9 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/api/` — HTTP layer. `api.gen.go` is generated (oapi-codegen, std `net/http`
   strict server). `server.go` implements `StrictServerInterface`; handlers stay thin and
   map domain types to API types. `router.go` mounts everything under `BasePath`
-  (`/api/v1`); a test enforces it matches `servers[0].url` in the spec.
+  (`/api/v1`); a test enforces it matches `servers[0].url` in the spec. Every response
+  gets `nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and a
+  `default-src 'none'` CSP; the docs page sets its own CSP.
 - `internal/person/` — domain package for persons. No HTTP knowledge. `Store` interface;
   `MemoryStore` + `SamplePersons()` stand in until a database layer exists.
 - `internal/docs/` — serves the spec and a vendored Scalar API reference at `/api/docs/`
@@ -199,7 +201,9 @@ application/registration → TP4 member app → TP5 cross-diocese & privacy.
 - Use compile-time interface checks (`var _ Iface = (*T)(nil)`).
 - Errors: domain sentinel errors (`person.ErrNotFound`, `pages.ErrNotFound`) checked
   with `errors.Is`; API errors use the `Error` schema (`{"message": …}`); the frontend
-  logs internals and shows a generic 500.
+  logs internals and shows the styled `ErrorPage` (404 via a catch-all route for every
+  unmatched request, 500 for failures). Pages are rendered into a buffer first, so a
+  failing template yields a clean 500, never a half page.
 - HTTP servers set `ReadHeaderTimeout`; outgoing clients set a timeout.
 - Tests use `httptest`; the web-client tests the backend adapter against a fake API
   instead of the real server.

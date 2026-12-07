@@ -3,11 +3,15 @@ package pages
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/a-h/templ"
 
 	"github.com/google/uuid"
 
@@ -83,9 +87,67 @@ func TestHomePage(t *testing.T) {
 	wantHTML(t, rec, assets.StylesheetURL(), `href="/persons"`)
 }
 
+// wantErrorPage checks for the styled error page (layout included), not plain text.
+func wantErrorPage(t *testing.T, rec *httptest.ResponseRecorder, status int, title string) {
+	t.Helper()
+	if rec.Code != status {
+		t.Fatalf("status = %d, want %d", rec.Code, status)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want HTML", got)
+	}
+	body := rec.Body.String()
+	for _, s := range []string{title, "Error " + strconv.Itoa(status), assets.StylesheetURL(), `href="/"`} {
+		if !strings.Contains(body, s) {
+			t.Errorf("error page does not contain %q", s)
+		}
+	}
+}
+
 func TestUnknownPath(t *testing.T) {
-	if rec := get(t, sample(), "/nope"); rec.Code != http.StatusNotFound {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+	for _, path := range []string{"/nope", "/persons/", "/persons/" + maxID.String() + "/x", "/assets"} {
+		wantErrorPage(t, get(t, sample(), path), http.StatusNotFound, "Page not found")
+	}
+}
+
+// Wrong methods on known paths get the 404 page too (the catch-all matches them).
+func TestWrongMethod(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux, testInfo, sample())
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/persons", nil))
+	wantErrorPage(t, rec, http.StatusNotFound, "Page not found")
+}
+
+// The error page must render without the API (like the home page).
+func TestNotFoundWithAPIDown(t *testing.T) {
+	wantErrorPage(t, get(t, &fakePersons{err: errors.New("api down")}, "/nope"), http.StatusNotFound, "Page not found")
+}
+
+func TestHead(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux, testInfo, sample())
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/", nil))
+	if rec.Code != http.StatusOK || rec.Body.Len() != 0 {
+		t.Errorf("HEAD /: status = %d, body length = %d, want 200 and no body", rec.Code, rec.Body.Len())
+	}
+}
+
+// A template that fails mid-way must not produce a half page with status 200.
+func TestRenderFailure(t *testing.T) {
+	failing := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		_, _ = io.WriteString(w, "<p>half a page")
+		return errors.New("template broke")
+	})
+	h := &handler{info: testInfo}
+	rec := httptest.NewRecorder()
+	h.render(rec, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, failing)
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	if body := rec.Body.String(); strings.Contains(body, "half a page") || strings.Contains(body, "template broke") {
+		t.Errorf("body = %q, want no partial page and no internals", body)
 	}
 }
 
@@ -114,9 +176,7 @@ func TestPersonPageNotFound(t *testing.T) {
 		"/persons/00000000-0000-4000-8000-000000000000", // unknown ID
 		"/persons/not-a-uuid",                           // invalid ID
 	} {
-		if rec := get(t, sample(), path); rec.Code != http.StatusNotFound {
-			t.Errorf("GET %s: status = %d, want %d", path, rec.Code, http.StatusNotFound)
-		}
+		wantErrorPage(t, get(t, sample(), path), http.StatusNotFound, "Page not found")
 	}
 }
 
@@ -124,9 +184,7 @@ func TestServerErrorHidesDetails(t *testing.T) {
 	svc := &fakePersons{err: errors.New("secret internal detail")}
 	for _, path := range []string{"/persons", "/persons/" + maxID.String()} {
 		rec := get(t, svc, path)
-		if rec.Code != http.StatusInternalServerError {
-			t.Errorf("GET %s: status = %d, want %d", path, rec.Code, http.StatusInternalServerError)
-		}
+		wantErrorPage(t, rec, http.StatusInternalServerError, "Something went wrong")
 		if strings.Contains(rec.Body.String(), "secret") {
 			t.Errorf("GET %s: response leaks the internal error", path)
 		}
@@ -173,7 +231,7 @@ var (
 // instead. Fix by moving code into a file under assets/static/, or adapt the policy.
 func TestPagesAreCSPCompatible(t *testing.T) {
 	svc := sample()
-	for _, path := range []string{"/", "/persons", "/persons/" + maxID.String()} {
+	for _, path := range []string{"/", "/persons", "/persons/" + maxID.String(), "/nope"} {
 		body := get(t, svc, path).Body.String()
 		scripts := scriptTag.FindAllStringSubmatch(body, -1)
 		if len(scripts) == 0 {

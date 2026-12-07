@@ -148,3 +148,27 @@ func TestGetPersonInvalidID(t *testing.T) {
 	}
 	decode[Error](t, rec)
 }
+
+func TestSecurityHeaders(t *testing.T) {
+	for _, path := range []string{"/api/v1/ping", "/api/v1/persons", "/api/v1/persons/not-a-uuid", "/api/v1/nope", "/api/v1/openapi.yaml"} {
+		rec := do(t, http.MethodGet, path)
+		for name, want := range map[string]string{
+			"Content-Security-Policy": apiContentSecurityPolicy,
+			"X-Content-Type-Options":  "nosniff",
+			"Referrer-Policy":         "no-referrer",
+			"Cache-Control":           "no-store",
+		} {
+			if got := rec.Header().Get(name); got != want {
+				t.Errorf("GET %s: %s = %q, want %q", path, name, got, want)
+			}
+		}
+	}
+}
+
+// The reference page needs its own, less strict policy (it runs Scalar).
+func TestDocsPageKeepsOwnPolicy(t *testing.T) {
+	rec := do(t, http.MethodGet, "/api/docs/")
+	if got := rec.Header().Get("Content-Security-Policy"); got == apiContentSecurityPolicy || !strings.Contains(got, "script-src 'self'") {
+		t.Errorf("docs CSP = %q, want the docs policy", got)
+	}
+}

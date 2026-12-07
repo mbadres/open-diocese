@@ -3,6 +3,7 @@
 package pages
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log"
@@ -14,45 +15,88 @@ import (
 	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 )
 
-// Register adds the HTML pages to mux. info (name, version, environment) is shown in
-// every page; templates read it from the context via app(ctx).
+// Register adds the HTML pages to mux, plus a catch-all that answers every
+// unmatched request with the 404 page. info (name, version, environment) is shown
+// in every page; templates read it from the context via app(ctx).
 func Register(mux *http.ServeMux, info appinfo.Info, persons PersonsService) {
-	// render writes a page with info available to the templates.
-	render := func(w http.ResponseWriter, r *http.Request, c templ.Component) {
-		renderPage(w, r.WithContext(context.WithValue(r.Context(), appKey{}, info)), c)
-	}
+	h := &handler{info: info, persons: persons}
 
 	// {$} matches only "/" itself; without it, "/" would catch every unknown path.
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, HomePage())
-	})
+	mux.HandleFunc("GET /{$}", h.home)
+	mux.HandleFunc("GET /persons", h.listPersons)
+	mux.HandleFunc("GET /persons/{id}", h.getPerson)
 
-	mux.HandleFunc("GET /persons", func(w http.ResponseWriter, r *http.Request) {
-		list, err := persons.List(r.Context())
-		if err != nil {
-			serverError(w, err)
-			return
-		}
-		render(w, r, PersonsPage(list))
-	})
+	// Least specific pattern: only requests no other route matches end up here
+	// (including wrong methods on known paths, which also get the 404 page).
+	mux.HandleFunc("/", h.notFound)
+}
 
-	mux.HandleFunc("GET /persons/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := uuid.Parse(r.PathValue("id"))
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		p, err := persons.Get(r.Context(), id)
-		if errors.Is(err, ErrNotFound) {
-			http.NotFound(w, r)
-			return
-		}
-		if err != nil {
-			serverError(w, err)
-			return
-		}
-		render(w, r, PersonPage(p))
-	})
+type handler struct {
+	info    appinfo.Info
+	persons PersonsService
+}
+
+func (h *handler) home(w http.ResponseWriter, r *http.Request) {
+	h.render(w, r, http.StatusOK, HomePage())
+}
+
+func (h *handler) listPersons(w http.ResponseWriter, r *http.Request) {
+	list, err := h.persons.List(r.Context())
+	if err != nil {
+		h.serverError(w, r, err)
+		return
+	}
+	h.render(w, r, http.StatusOK, PersonsPage(list))
+}
+
+func (h *handler) getPerson(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		h.notFound(w, r)
+		return
+	}
+	p, err := h.persons.Get(r.Context(), id)
+	if errors.Is(err, ErrNotFound) {
+		h.notFound(w, r)
+		return
+	}
+	if err != nil {
+		h.serverError(w, r, err)
+		return
+	}
+	h.render(w, r, http.StatusOK, PersonPage(p))
+}
+
+// notFound answers with the 404 page.
+func (h *handler) notFound(w http.ResponseWriter, r *http.Request) {
+	h.render(w, r, http.StatusNotFound, ErrorPage(http.StatusNotFound,
+		"Page not found", "The page you are looking for does not exist or has been moved."))
+}
+
+// serverError logs the cause and answers with the 500 page, without leaking internals.
+func (h *handler) serverError(w http.ResponseWriter, r *http.Request, err error) {
+	log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+	h.render(w, r, http.StatusInternalServerError, ErrorPage(http.StatusInternalServerError,
+		"Something went wrong", "The page could not be loaded. Please try again later."))
+}
+
+// render writes c as an HTML response with the given status. The page is rendered
+// into a buffer first, so a failing template yields a clean 500 instead of a
+// half-written page with status 200.
+func (h *handler) render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {
+	ctx := context.WithValue(r.Context(), appKey{}, h.info)
+	var buf bytes.Buffer
+	if err := c.Render(ctx, &buf); err != nil {
+		log.Printf("render %s: %v", r.URL.Path, err)
+		// Plain text on purpose: rendering the error page could fail the same way.
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead {
+		_, _ = buf.WriteTo(w)
+	}
 }
 
 // appKey is the context key for the appinfo.Info of the running application.
@@ -65,18 +109,4 @@ func app(ctx context.Context) appinfo.Info {
 		return info
 	}
 	return appinfo.Info{Name: appinfo.DefaultName}
-}
-
-// renderPage writes a component as an HTML response.
-func renderPage(w http.ResponseWriter, r *http.Request, c templ.Component) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := c.Render(r.Context(), w); err != nil {
-		log.Printf("render %s: %v", r.URL.Path, err)
-	}
-}
-
-// serverError logs the cause and answers without leaking internals.
-func serverError(w http.ResponseWriter, err error) {
-	log.Printf("internal error: %v", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
 }

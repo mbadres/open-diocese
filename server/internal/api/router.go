@@ -33,10 +33,27 @@ func NewRouter(srv StrictServerInterface, opts Options) http.Handler {
 		docs.Register(mux, openapi.Spec)
 	}
 
-	return HandlerWithOptions(NewStrictHandler(srv, nil), StdHTTPServerOptions{
+	return securityHeaders(HandlerWithOptions(NewStrictHandler(srv, nil), StdHTTPServerOptions{
 		BaseURL:          BasePath,
 		BaseRouter:       mux,
 		ErrorHandlerFunc: writeBadRequest,
+	}))
+}
+
+// apiContentSecurityPolicy allows nothing: JSON responses never load resources and must
+// not be framed. The reference page under docs.DocsPath replaces it with its own policy.
+const apiContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'"
+
+// securityHeaders sets defaults for every response; handlers may override them.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", apiContentSecurityPolicy)
+		h.Set("X-Content-Type-Options", "nosniff") // never interpret JSON as HTML/JS
+		h.Set("Referrer-Policy", "no-referrer")
+		// Responses contain personal data: never keep them in browser or shared caches.
+		h.Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
 	})
 }
 

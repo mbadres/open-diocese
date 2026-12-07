@@ -1,0 +1,25 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mbadres/open-diocese/web-client/components/button"
+)
+
+// ErrorPage tells the user that something went wrong, inside the normal layout so
+// navigation keeps working. It is static on purpose: it must render even when the
+// API is down. Never put internal error details into title or message.
+templ ErrorPage(status int, title, message string) {
+	@layout(title) {
+		<div class="mx-auto max-w-md py-16 text-center">
+			<p class="text-sm font-medium text-muted-foreground">Error { strconv.Itoa(status) }</p>
+			<h1 class="mt-2 text-2xl font-semibold tracking-tight">{ title }</h1>
+			<p class="mt-2 text-muted-foreground">{ message }</p>
+			<div class="mt-8">
+				@button.Button(button.Props{Href: "/"}) {
+					Back to the start page
+				}
+			</div>
+		</div>
+	}
+}
