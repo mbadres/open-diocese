@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -133,6 +134,62 @@ func TestAppInfoOnEveryPage(t *testing.T) {
 		wantHTML(t, rec, "· Pachomius</title>", "Version 1.2.3", "development")
 		if strings.Contains(rec.Body.String(), appinfo.DefaultName) {
 			t.Errorf("GET %s: default name rendered instead of APP_NAME", path)
+		}
+	}
+}
+
+func TestDarkModeToggle(t *testing.T) {
+	rec := get(t, sample(), "/")
+	wantHTML(t, rec, `data-theme-toggle`, `aria-pressed="false"`, `aria-label="Dark mode"`)
+	body := rec.Body.String()
+	script := strings.Index(body, `<script src="`+assets.ThemeScriptURL()+`"`)
+	if script < 0 {
+		t.Fatal("theme script not included")
+	}
+	// It must run in <head>, before the body is painted.
+	if head := strings.Index(body, "</head>"); script > head {
+		t.Error("theme script is not in <head>")
+	}
+	if strings.Contains(body[script:strings.Index(body[script:], ">")+script], "defer") {
+		t.Error("theme script must not be deferred")
+	}
+}
+
+// Patterns that the Content-Security-Policy (internal/security) blocks.
+var (
+	scriptTag     = regexp.MustCompile(`<script[^>]*>([^<]*)</script>`)
+	styleAttr     = regexp.MustCompile(`\sstyle=`)
+	handlerAttr   = regexp.MustCompile(`\son[a-z]+=`)
+	javascriptURL = regexp.MustCompile(`(?i)(href|src|action)="javascript:`)
+)
+
+// The CSP forbids inline scripts, style attributes and event handler attributes.
+// A component that renders one would silently break in the browser; this test fails
+// instead. Fix by moving code into a file under assets/static/, or adapt the policy.
+func TestPagesAreCSPCompatible(t *testing.T) {
+	svc := sample()
+	for _, path := range []string{"/", "/persons", "/persons/" + maxID.String()} {
+		body := get(t, svc, path).Body.String()
+		scripts := scriptTag.FindAllStringSubmatch(body, -1)
+		if len(scripts) == 0 {
+			t.Errorf("GET %s: no <script> found, test pattern outdated?", path)
+		}
+		for _, m := range scripts {
+			if !strings.Contains(m[0], ` src="/`) || strings.TrimSpace(m[1]) != "" {
+				t.Errorf("GET %s: inline or external-origin script: %s", path, m[0])
+			}
+		}
+		if strings.Count(body, "<script") != len(scripts) {
+			t.Errorf("GET %s: unexpected <script> markup", path)
+		}
+		for name, re := range map[string]*regexp.Regexp{
+			"style attribute":         styleAttr,
+			"event handler attribute": handlerAttr,
+			"javascript: URL":         javascriptURL,
+		} {
+			if loc := re.FindStringIndex(body); loc != nil {
+				t.Errorf("GET %s: %s blocked by the CSP near %q", path, name, body[loc[0]:min(loc[1]+40, len(body))])
+			}
 		}
 	}
 }

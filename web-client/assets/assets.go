@@ -1,4 +1,5 @@
-// Package assets serves the built static files (CSS, JS) under /assets/.
+// Package assets serves the static files (CSS, JS) under /assets/:
+// build output (css/output.css, js/) and hand-written files under static/.
 //
 // By default the files are embedded in the binary. For development, UseDir switches
 // to reading them from disk, so the output of the watchers shows up without a rebuild.
@@ -15,21 +16,27 @@ import (
 	"strings"
 )
 
-const stylesheet = "css/output.css"
+const (
+	stylesheet  = "css/output.css"
+	themeScript = "static/theme.js"
+)
 
-// files holds only build output; the CSS sources (globals.css etc.) stay out of the binary.
-// Building fails if `go generate ./...` has not produced these files yet.
-// Keep in sync with servable.
+// files holds the build output and the hand-written static/ files; the CSS sources
+// (globals.css etc.) stay out of the binary. Building fails if `go generate ./...` has
+// not produced the build output yet. Keep in sync with servable.
 //
-//go:embed css/output.css js
+//go:embed css/output.css js static
 var files embed.FS
 
 // hashes maps every embedded file (e.g. "css/output.css") to a short hash of its content.
 // The embedded files never change at runtime, so they are hashed once at startup.
 var hashes = mustHash(files)
 
-// stylesheetURL fails at startup (and in every test) if the stylesheet is not embedded.
-var stylesheetURL = mustURL(stylesheet)
+// These fail at startup (and in every test) if a file is not embedded.
+var (
+	stylesheetURL  = mustURL(stylesheet)
+	themeScriptURL = mustURL(themeScript)
+)
 
 // dir is the directory set by UseDir; empty means the embedded files are served.
 // It is set once at startup, before the server handles requests.
@@ -57,6 +64,14 @@ func StylesheetURL() string {
 		return "/assets/" + stylesheet
 	}
 	return stylesheetURL
+}
+
+// ThemeScriptURL returns the URL of the dark mode script, cache-busted like StylesheetURL.
+func ThemeScriptURL() string {
+	if dir != "" {
+		return "/assets/" + themeScript
+	}
+	return themeScriptURL
 }
 
 // Register serves the files under /assets/. Directories and sources are never served.
@@ -107,7 +122,7 @@ func serveFromDir(w http.ResponseWriter, r *http.Request, name string) {
 
 // servable mirrors the go:embed pattern, so development serves exactly what production does.
 func servable(name string) bool {
-	return name == stylesheet || strings.HasPrefix(name, "js/")
+	return name == stylesheet || strings.HasPrefix(name, "js/") || strings.HasPrefix(name, "static/")
 }
 
 func mustHash(fsys fs.FS) map[string]string {

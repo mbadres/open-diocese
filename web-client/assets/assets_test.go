@@ -94,6 +94,7 @@ func useTempDir(t *testing.T) string {
 		"css/output.css":  "body{color:red}",
 		"css/globals.css": "@import 'tailwindcss';",
 		"js/bundle.js":    "console.log(1)",
+		"static/theme.js": "// theme",
 		"assets.go":       "package assets",
 	} {
 		path := filepath.Join(root, filepath.FromSlash(name))
@@ -142,8 +143,10 @@ func TestDirServesFreshFiles(t *testing.T) {
 		t.Errorf("body after rebuild = %q, want the new content", got)
 	}
 
-	if rec := serve(t, http.MethodGet, "/assets/js/bundle.js", nil); rec.Code != http.StatusOK {
-		t.Errorf("GET js: status = %d, want %d", rec.Code, http.StatusOK)
+	for _, target := range []string{"/assets/js/bundle.js", ThemeScriptURL()} {
+		if rec := serve(t, http.MethodGet, target, nil); rec.Code != http.StatusOK {
+			t.Errorf("GET %s: status = %d, want %d", target, rec.Code, http.StatusOK)
+		}
 	}
 }
 
@@ -171,5 +174,21 @@ func TestDirNotFound(t *testing.T) {
 		if rec := serve(t, http.MethodGet, target, nil); rec.Code == http.StatusOK || strings.Contains(rec.Body.String(), "tailwindcss") {
 			t.Errorf("GET %s: status = %d, source file served", target, rec.Code)
 		}
+	}
+}
+
+func TestThemeScriptVersioned(t *testing.T) {
+	rec := serve(t, http.MethodGet, ThemeScriptURL(), nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/javascript") {
+		t.Errorf("Content-Type = %q, want text/javascript", got)
+	}
+	if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "immutable") {
+		t.Errorf("Cache-Control = %q, want immutable", got)
+	}
+	if !strings.Contains(rec.Body.String(), "data-theme-toggle") {
+		t.Error("body is not the theme script")
 	}
 }

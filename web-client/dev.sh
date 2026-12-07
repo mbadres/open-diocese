@@ -29,6 +29,16 @@ if [[ -f .env ]]; then
 	done <.env
 fi
 port="${PORT:-8081}"
+proxy_port=7331 # templ's default proxy port
+
+# Fail fast if a port is taken (e.g. by the "Web-Client" launch config or another
+# dev.sh); otherwise the watchers would start and the proxy would silently be missing.
+for p in "$port" "$proxy_port"; do
+	if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+		echo "dev.sh: port $p is already in use. Stop the other web-client or dev.sh first." >&2
+		exit 1
+	fi
+done
 
 # Serve CSS/JS from disk so watcher output shows up without a rebuild (see assets.UseDir).
 export ASSETS_DIR=assets
@@ -47,7 +57,7 @@ go tool shadcn-templ bundle --watch &
 # The server binary is built into bin/ (git-ignored) and started with exec, so templ
 # stops the server itself on restart and the port is free again.
 go tool templ generate --watch \
-	--watch-pattern='(.+\.go$)|(.+\.templ$)|(.+_templ\.txt$)|(assets/css/output\.css$)|(assets/js/.+\.js$)' \
+	--watch-pattern='(.+\.go$)|(.+\.templ$)|(.+_templ\.txt$)|(assets/css/output\.css$)|(assets/js/.+\.js$)|(assets/static/.+$)' \
 	--cmd="go build -o bin/web-client-dev ./cmd/web-client && exec ./bin/web-client-dev" \
 	--proxy="http://localhost:${port}" \
 	--open-browser=false &

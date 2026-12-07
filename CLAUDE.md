@@ -56,9 +56,11 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/pages/` — templ pages and handlers. Own view models (`pages.Person`) and
   interfaces (`PersonsService`), independent of wire types. `*_templ.go` files are generated.
   `HomePage` is static on purpose so it renders when the API is down.
-- `assets/` — embeds the built CSS/JS (`output.css`, `js/`) and serves them under
-  `/assets/`. Only embedded files are served (no directory listings). Use
-  `assets.StylesheetURL` (content-hashed `?v=`, cached immutable); other requests
+- `assets/` — embeds the built CSS/JS (`output.css`, `js/`) and the hand-written,
+  committed files in `assets/static/` (e.g. `theme.js`, dark mode) and serves them under
+  `/assets/`. Own JS lives in files, never inline, so a strict CSP stays possible. Only embedded files are served (no directory listings). Use
+  `assets.StylesheetURL` / `assets.ThemeScriptURL` (content-hashed `?v=`, cached
+  immutable); other requests
   revalidate via ETag. `ASSETS_DIR` (development only) serves the same files from disk,
   uncached.
 - `components/`, `utils/` — shadcn-templ components, copied in via
@@ -66,6 +68,11 @@ Single repo, one Go module per subproject (no Go workspace).
   `assets/css/globals.css`). Owned code; review the diff after `add`.
 - `internal/pages` gets the app info via `Register`; templates read it with `app(ctx)`
   (title, header, footer).
+- `internal/security/` — middleware wrapping the whole web-client: strict CSP (`'self'`
+  only, no inline scripts/styles/handlers), nosniff, `X-Frame-Options`, `Referrer-Policy`,
+  COOP/CORP, `Permissions-Policy`, and `Cache-Control: no-store` by default (pages hold
+  personal data; assets override it). HSTS is left to the TLS-terminating reverse proxy.
+  `TestPagesAreCSPCompatible` (pages) fails if a page renders something the CSP blocks.
 - `cmd/web-client/main.go` — wiring. Env: `PORT` (default 8081), `API_URL`
   (default `http://localhost:8080/api/v1`, must include the base path). HTTP client has
   a 10 s timeout.

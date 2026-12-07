@@ -1,6 +1,9 @@
 package pages
 
-import "github.com/mbadres/open-diocese/web-client/assets"
+import (
+	"github.com/mbadres/open-diocese/web-client/assets"
+	"github.com/mbadres/open-diocese/web-client/components/button"
+)
 
 // layout wraps every page in the shared HTML skeleton:
 // header with navigation, the page content as children, and a footer.
@@ -12,6 +15,8 @@ templ layout(title string) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title } · { app(ctx).Name }</title>
 			<link rel="stylesheet" href={ assets.StylesheetURL() }/>
+			// Blocking on purpose: applies dark mode before the first paint (no flash).
+			<script src={ assets.ThemeScriptURL() }></script>
 		</head>
 		<body class="flex min-h-full flex-col bg-background text-foreground antialiased">
 			@header()
@@ -28,11 +33,14 @@ templ header() {
 	<header class="border-b">
 		<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
 			<a href="/" class="font-semibold tracking-tight">{ app(ctx).Name }</a>
-			<nav aria-label="Main">
-				<ul class="flex gap-6 text-sm">
-					<li><a href="/persons" class="text-muted-foreground transition-colors hover:text-foreground">Persons</a></li>
-				</ul>
-			</nav>
+			<div class="flex items-center gap-6">
+				<nav aria-label="Main">
+					<ul class="flex gap-6 text-sm">
+						<li><a href="/persons" class="text-muted-foreground transition-colors hover:text-foreground">Persons</a></li>
+					</ul>
+				</nav>
+				@themeToggle()
+			</div>
 		</div>
 	</header>
 }
@@ -55,4 +63,35 @@ templ pageTitle(title, lead string) {
 			<p class="text-muted-foreground">{ lead }</p>
 		}
 	</div>
+}
+
+// themeToggle switches between light and dark mode (see assets/static/theme.js).
+// Icons: Lucide "sun" and "moon" (ISC License, https://lucide.dev).
+templ themeToggle() {
+	@button.Button(button.Props{
+		Variant: button.VariantGhost,
+		Size:    button.SizeIcon,
+		Attributes: templ.Attributes{
+			"data-theme-toggle": true,
+			"aria-label":        "Dark mode",
+			"aria-pressed":      "false",
+			"title":             "Toggle dark mode",
+		},
+	}) {
+		// Moon in light mode, sun in dark mode: the icon shows the mode a click switches to.
+		<svg class="dark:hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+		</svg>
+		<svg class="hidden dark:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<circle cx="12" cy="12" r="4"></circle>
+			<path d="M12 2v2"></path>
+			<path d="M12 20v2"></path>
+			<path d="m4.93 4.93 1.41 1.41"></path>
+			<path d="m17.66 17.66 1.41 1.41"></path>
+			<path d="M2 12h2"></path>
+			<path d="M20 12h2"></path>
+			<path d="m6.34 17.66-1.41 1.41"></path>
+			<path d="m19.07 4.93-1.41 1.41"></path>
+		</svg>
+	}
 }

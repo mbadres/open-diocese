@@ -12,6 +12,7 @@ import (
 	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 	"github.com/mbadres/open-diocese/web-client/internal/backend"
 	"github.com/mbadres/open-diocese/web-client/internal/pages"
+	"github.com/mbadres/open-diocese/web-client/internal/security"
 )
 
 // envOr returns the environment variable key, or fallback if it is unset or empty.
@@ -55,8 +56,8 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second, // protects against slow-header (Slowloris) attacks
+		Handler:           security.Headers(mux), // CSP etc. on every response
+		ReadHeaderTimeout: 5 * time.Second,       // protects against slow-header (Slowloris) attacks
 	}
 
 	log.Printf("web-client listening on %s (api: %s)", addr, apiURL) // matched by .vscode/launch.json
