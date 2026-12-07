@@ -2,10 +2,6 @@ package pages
 
 import "github.com/mbadres/open-diocese/web-client/assets"
 
-// appName is shown in the header and in every page title.
-// Kept in one place because the product name may still change.
-const appName = "open-diocese"
-
 // layout wraps every page in the shared HTML skeleton:
 // header with navigation, the page content as children, and a footer.
 templ layout(title string) {
@@ -14,7 +10,7 @@ templ layout(title string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title } · { appName }</title>
+			<title>{ title } · { app(ctx).Name }</title>
 			<link rel="stylesheet" href={ assets.StylesheetURL() }/>
 		</head>
 		<body class="flex min-h-full flex-col bg-background text-foreground antialiased">
@@ -31,7 +27,7 @@ templ layout(title string) {
 templ header() {
 	<header class="border-b">
 		<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-			<a href="/" class="font-semibold tracking-tight">{ appName }</a>
+			<a href="/" class="font-semibold tracking-tight">{ app(ctx).Name }</a>
 			<nav aria-label="Main">
 				<ul class="flex gap-6 text-sm">
 					<li><a href="/persons" class="text-muted-foreground transition-colors hover:text-foreground">Persons</a></li>
@@ -41,11 +37,12 @@ templ header() {
 	</header>
 }
 
-// footer closes every page.
+// footer closes every page and shows which build is running.
 templ footer() {
 	<footer class="border-t">
-		<div class="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
-			<p>{ appName }</p>
+		<div class="mx-auto flex max-w-5xl justify-between gap-4 px-4 py-6 text-sm text-muted-foreground">
+			<p>{ app(ctx).Name }</p>
+			<p>Version { app(ctx).Version } · { string(app(ctx).Env) }</p>
 		</div>
 	</footer>
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mbadres/open-diocese/web-client/assets"
 	"github.com/mbadres/open-diocese/web-client/internal/apiclient"
+	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 	"github.com/mbadres/open-diocese/web-client/internal/backend"
 	"github.com/mbadres/open-diocese/web-client/internal/pages"
 )
@@ -22,6 +23,12 @@ func envOr(key, fallback string) string {
 }
 
 func main() {
+	info, err := appinfo.FromEnv(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("starting %s", info)
+
 	addr := ":" + envOr("PORT", "8081")
 	// Must include the API's base path; the generated client does not add it.
 	apiURL := envOr("API_URL", "http://localhost:8080/api/v1")
@@ -44,7 +51,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	assets.Register(mux) // static files (CSS, JS)
-	pages.Register(mux, backend.NewPersons(client))
+	pages.Register(mux, info, backend.NewPersons(client))
 
 	srv := &http.Server{
 		Addr:              addr,

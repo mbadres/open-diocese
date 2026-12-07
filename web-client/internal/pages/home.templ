@@ -26,7 +26,7 @@ var sections = []section{
 // so it renders even when the API is unavailable.
 templ HomePage() {
 	@layout("Home") {
-		@pageTitle("Welcome to "+appName, "The church registry for dioceses and their parishes.")
+		@pageTitle("Welcome to "+app(ctx).Name, "The church registry for dioceses and their parishes.")
 		<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			for _, s := range sections {
 				<li>

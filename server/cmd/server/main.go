@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mbadres/open-diocese/server/internal/api"
+	"github.com/mbadres/open-diocese/server/internal/appinfo"
 	"github.com/mbadres/open-diocese/server/internal/docs"
 	"github.com/mbadres/open-diocese/server/internal/person"
 )
@@ -22,6 +23,12 @@ func envOr(key, fallback string) string {
 }
 
 func main() {
+	info, err := appinfo.FromEnv(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("starting %s", info)
+
 	addr := ":" + envOr("PORT", "8080")
 
 	// Fail on typos instead of silently picking a default.

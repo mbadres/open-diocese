@@ -11,7 +11,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mbadres/open-diocese/web-client/assets"
+	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 )
+
+var testInfo = appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: appinfo.Development}
 
 var maxID = uuid.MustParse("6f1c2a9e-3b4d-4c1a-9e2f-1a2b3c4d5e01")
 
@@ -42,7 +45,7 @@ func (f *fakePersons) Get(_ context.Context, id uuid.UUID) (Person, error) {
 func get(t *testing.T, svc PersonsService, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	mux := http.NewServeMux()
-	Register(mux, svc)
+	Register(mux, testInfo, svc)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
@@ -120,6 +123,16 @@ func TestServerErrorHidesDetails(t *testing.T) {
 		}
 		if strings.Contains(rec.Body.String(), "secret") {
 			t.Errorf("GET %s: response leaks the internal error", path)
+		}
+	}
+}
+
+func TestAppInfoOnEveryPage(t *testing.T) {
+	for _, path := range []string{"/", "/persons", "/persons/" + maxID.String()} {
+		rec := get(t, sample(), path)
+		wantHTML(t, rec, "· Pachomius</title>", "Version 1.2.3", "development")
+		if strings.Contains(rec.Body.String(), appinfo.DefaultName) {
+			t.Errorf("GET %s: default name rendered instead of APP_NAME", path)
 		}
 	}
 }

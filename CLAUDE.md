@@ -17,8 +17,8 @@ Project knowledge for Claude Code (and humans) working in this repository.
 
 open-diocese is a self-hostable, open-source church registry ("kirchliches Meldewesen")
 for patriarchates, dioceses and their churches. The product name may change
-(e.g. "Pachomius"), so keep it in one place (see `appName` in
-`web-client/internal/pages/layout.templ`). License: see `LICENSE`.
+(e.g. "Pachomius"), so keep it in one place: `APP_NAME` in the env files, with the
+fallback `appinfo.DefaultName` (`internal/appinfo/` in each module). License: see `LICENSE`.
 
 ## Repository layout
 
@@ -45,7 +45,7 @@ Single repo, one Go module per subproject (no Go workspace).
   with a strict CSP (no external resources at runtime). `scalar.js` is a pinned, vendored
   copy; its version and sha256 are documented in `docs.go`.
 - `cmd/server/main.go` — wiring. Config via env: `PORT` (default 8080),
-  `API_DOCS_ENABLED` (default true, parsed strictly).
+  `API_DOCS_ENABLED` (default true, parsed strictly), plus the app info below.
 
 ### web-client
 
@@ -64,6 +64,8 @@ Single repo, one Go module per subproject (no Go workspace).
 - `components/`, `utils/` — shadcn-templ components, copied in via
   `go tool shadcn-templ add <name>` (config: `components.json`, theme:
   `assets/css/globals.css`). Owned code; review the diff after `add`.
+- `internal/pages` gets the app info via `Register`; templates read it with `app(ctx)`
+  (title, header, footer).
 - `cmd/web-client/main.go` — wiring. Env: `PORT` (default 8081), `API_URL`
   (default `http://localhost:8080/api/v1`, must include the base path). HTTP client has
   a 10 s timeout.
@@ -98,6 +100,12 @@ and `shadcn-templ bundle --watch`, and sets `ASSETS_DIR=assets` so CSS/JS are re
 disk uncached. It loads `.env`, but variables set in the shell win. It does not start the
 API server, and it cannot run at the same time as the "Web-Client" launch config (same
 port). Use the launch config for breakpoints.
+
+App info (server and web-client, `internal/appinfo/`, one copy per module):
+`APP_NAME` (default `open-diocese`), `APP_VERSION` (never a commit hash; empty = the
+git tag the binary was built from, e.g. `server/v1.2.0` -> `v1.2.0`, otherwise `dev`),
+`APP_ENV` (`development` | `staging` | `production`, strictly parsed, unset = production so nothing
+dev-only is enabled by accident). Both log `starting <name> <version> (<env>)`.
 
 Env files: copy `.env.example` to `.env` in `server/`, `web-client/` and
 `identity-provider/`. Go does not read `.env` itself; VS Code (`envFile` in
