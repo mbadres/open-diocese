@@ -62,8 +62,12 @@ Single repo, one Go module per subproject (no Go workspace).
 
 ## Commands
 
-Go 1.27. Code generators are pinned as Go tools in `go.mod` (`go tool …`); nothing
-needs a global install.
+Go 1.27. Code generators are pinned as Go tools in `go.mod` (`go tool …`). The only
+global install is the Tailwind CSS v4 standalone CLI (`tailwindcss` on `PATH`), needed
+by `go generate` in `web-client/`.
+
+Generated files are **not committed** (see `.gitignore`): run `go generate ./...` after
+checkout and before every build.
 
 ```sh
 # server
@@ -74,7 +78,7 @@ go run ./cmd/server      # http://localhost:8080/api/docs/
 
 # web-client
 cd web-client
-go generate ./...        # regenerate apiclient + templ (*_templ.go)
+go generate ./...        # apiclient, templ (*_templ.go), JS bundle, output.css
 go test ./...
 go run ./cmd/web-client  # http://localhost:8081/
 ```
@@ -150,7 +154,11 @@ application/registration → TP4 member app → TP5 cross-diocese & privacy.
 
 - Change the API by editing `server/openapi/openapi.yaml` first, then
   `go generate ./...` in **both** `server/` and `web-client/`. Generated files
-  (`*.gen.go`, `*_templ.go`) are committed but never edited by hand.
+  (`*.gen.go`, `*_templ.go`, `components/scripts_bundle.go`, `assets/css/output.css`,
+  `assets/js/`) are git-ignored and never edited by hand.
+- web-client generation lives in one place: `web-client/generate.go` (templ, then
+  shadcn-templ bundle, then Tailwind last). `internal/apiclient/generate.go` runs
+  oapi-codegen.
 - Use Go initialisms (`ID`, `URL`); oapi-codegen is configured accordingly.
 - Use compile-time interface checks (`var _ Iface = (*T)(nil)`).
 - Errors: domain sentinel errors (`person.ErrNotFound`, `pages.ErrNotFound`) checked

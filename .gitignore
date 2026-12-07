@@ -18,3 +18,10 @@ coverage.html
 .env
 .env.*
 !.env.example
+
+# Generated code and build output (run `go generate ./...` in server/ and web-client/)
+*_templ.go
+*.gen.go
+/web-client/assets/css/output.css
+/web-client/assets/js/
+/web-client/components/scripts_bundle.go
