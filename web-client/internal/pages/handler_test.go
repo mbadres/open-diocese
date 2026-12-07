@@ -45,8 +45,13 @@ func (f *fakePersons) Get(_ context.Context, id uuid.UUID) (Person, error) {
 
 func get(t *testing.T, svc PersonsService, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	return getWith(t, testInfo, svc, path)
+}
+
+func getWith(t *testing.T, info appinfo.Info, svc PersonsService, path string) *httptest.ResponseRecorder {
+	t.Helper()
 	mux := http.NewServeMux()
-	Register(mux, testInfo, svc)
+	Register(mux, info, svc)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
@@ -190,6 +195,24 @@ func TestPagesAreCSPCompatible(t *testing.T) {
 			if loc := re.FindStringIndex(body); loc != nil {
 				t.Errorf("GET %s: %s blocked by the CSP near %q", path, name, body[loc[0]:min(loc[1]+40, len(body))])
 			}
+		}
+	}
+}
+
+func TestVersionShownOutsideProduction(t *testing.T) {
+	for _, env := range []appinfo.Env{appinfo.Development, appinfo.Staging} {
+		info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: env}
+		wantHTML(t, getWith(t, info, sample(), "/"), "Version 1.2.3 · "+string(env))
+	}
+}
+
+func TestVersionHiddenInProduction(t *testing.T) {
+	info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: appinfo.Production}
+	rec := getWith(t, info, sample(), "/")
+	wantHTML(t, rec, "Pachomius")
+	for _, leak := range []string{"1.2.3", "Version", "production"} {
+		if strings.Contains(rec.Body.String(), leak) {
+			t.Errorf("production page contains %q", leak)
 		}
 	}
 }

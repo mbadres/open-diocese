@@ -3,6 +3,7 @@ package pages
 import (
 	"github.com/mbadres/open-diocese/web-client/assets"
 	"github.com/mbadres/open-diocese/web-client/components/button"
+	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 )
 
 // layout wraps every page in the shared HTML skeleton:
@@ -45,12 +46,15 @@ templ header() {
 	</header>
 }
 
-// footer closes every page and shows which build is running.
+// footer closes every page. Outside production it shows which build is running;
+// in production the version stays hidden, so visitors cannot fingerprint the release.
 templ footer() {
 	<footer class="border-t">
 		<div class="mx-auto flex max-w-5xl justify-between gap-4 px-4 py-6 text-sm text-muted-foreground">
 			<p>{ app(ctx).Name }</p>
-			<p>Version { app(ctx).Version } · { string(app(ctx).Env) }</p>
+			if app(ctx).Env != appinfo.Production {
+				<p>Version { app(ctx).Version } · { string(app(ctx).Env) }</p>
+			}
 		</div>
 	</footer>
 }
