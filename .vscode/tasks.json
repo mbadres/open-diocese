@@ -26,6 +26,21 @@
         "reveal": "silent",
         "panel": "shared"
       }
+    },
+    {
+      "label": "Dev (web-client)",
+      "detail": "Live reload: open http://localhost:7331. Stop the Web-Client launch config first.",
+      "type": "shell",
+      "command": "./dev.sh",
+      "options": {
+        "cwd": "${workspaceFolder}/web-client"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
     }
   ]
 }

@@ -11,7 +11,7 @@
       "preLaunchTask": "go generate",
       "envFile": "${workspaceFolder}/server/.env",
       "serverReadyAction": {
-        "pattern": "listening on :([0-9]+)",
+        "pattern": "api server listening on :([0-9]+)",
         "uriFormat": "http://localhost:%s/api/docs/",
         "action": "openExternally"
       }
@@ -26,7 +26,22 @@
       "preLaunchTask": "go generate (web-client)",
       "envFile": "${workspaceFolder}/web-client/.env",
       "serverReadyAction": {
-        "pattern": "listening on :([0-9]+)",
+        "pattern": "web-client listening on :([0-9]+)",
+        "uriFormat": "http://localhost:%s/",
+        "action": "openExternally"
+      }
+    },
+    {
+      // Live reload via web-client/dev.sh (templ proxy on :7331). No breakpoints:
+      // use "Web-Client" for debugging. Both use the same port, so run only one.
+      // "node-terminal" is VS Code's built-in way to run a shell command; no Node.js involved.
+      "name": "Web-Client (Dev)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "./dev.sh",
+      "cwd": "${workspaceFolder}/web-client",
+      "serverReadyAction": {
+        "pattern": "from=http://127\\.0\\.0\\.1:([0-9]+)",
         "uriFormat": "http://localhost:%s/",
         "action": "openExternally"
       }
@@ -45,6 +60,11 @@
     {
       "name": "Server + Web-Client",
       "configurations": ["Server", "Web-Client"],
+      "stopAll": true
+    },
+    {
+      "name": "Server + Web-Client (Dev)",
+      "configurations": ["Server", "Web-Client (Dev)"],
       "stopAll": true
     }
   ]

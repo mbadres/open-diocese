@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/mbadres/open-diocese/web-client/assets"
 	"github.com/mbadres/open-diocese/web-client/internal/apiclient"
 	"github.com/mbadres/open-diocese/web-client/internal/backend"
 	"github.com/mbadres/open-diocese/web-client/internal/pages"
@@ -32,7 +33,17 @@ func main() {
 		log.Fatalf("api client: %v", err)
 	}
 
+	// Development only (set by dev.sh): read CSS/JS from disk so watcher output shows up
+	// without a rebuild. Unset in production, where the embedded files are served.
+	if dir := os.Getenv("ASSETS_DIR"); dir != "" {
+		if err := assets.UseDir(dir); err != nil {
+			log.Fatalf("ASSETS_DIR: %v", err)
+		}
+		log.Printf("development mode: serving assets from %s", dir)
+	}
+
 	mux := http.NewServeMux()
+	assets.Register(mux) // static files (CSS, JS)
 	pages.Register(mux, backend.NewPersons(client))
 
 	srv := &http.Server{
@@ -41,6 +52,6 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second, // protects against slow-header (Slowloris) attacks
 	}
 
-	log.Printf("listening on %s (api: %s)", addr, apiURL)
+	log.Printf("web-client listening on %s (api: %s)", addr, apiURL) // matched by .vscode/launch.json
 	log.Fatal(srv.ListenAndServe())
 }

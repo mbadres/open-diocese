@@ -10,7 +10,7 @@ import (
 
 // MemoryStore keeps persons in memory. It is a stand-in until a database exists.
 type MemoryStore struct {
-	mu     sync.RWMutex
+	mu      sync.RWMutex
 	persons []Person
 }
 

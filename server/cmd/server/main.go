@@ -45,6 +45,6 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second, // protects against slow-header (Slowloris) attacks
 	}
 
-	log.Printf("listening on %s", addr)
+	log.Printf("api server listening on %s", addr) // matched by .vscode/launch.json
 	log.Fatal(srv.ListenAndServe())
 }

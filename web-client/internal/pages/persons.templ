@@ -1,28 +1,37 @@
 package pages
 
+import (
+	"github.com/mbadres/open-diocese/web-client/components/button"
+	"github.com/mbadres/open-diocese/web-client/components/card"
+)
+
 // PersonsPage lists all persons with a link to each detail page.
 templ PersonsPage(persons []Person) {
 	@layout("Persons") {
-		<h1>Persons</h1>
+		@pageTitle("Persons", "Everyone registered in the diocese.")
 		if len(persons) == 0 {
-			<p>No persons yet.</p>
+			<p class="text-muted-foreground">No persons yet.</p>
 		} else {
-			<table>
-				<thead>
-					<tr>
-						<th>Given name</th>
-						<th>Family name</th>
-					</tr>
-				</thead>
-				<tbody>
-					for _, p := range persons {
+			@card.Card(card.Props{Class: "py-0"}) {
+				<table class="w-full text-sm">
+					<thead class="bg-muted/50 text-left text-muted-foreground">
 						<tr>
-							<td><a href={ personURL(p) }>{ p.GivenName }</a></td>
-							<td>{ p.FamilyName }</td>
+							<th scope="col" class="px-4 py-3 font-medium">Given name</th>
+							<th scope="col" class="px-4 py-3 font-medium">Family name</th>
 						</tr>
-					}
-				</tbody>
-			</table>
+					</thead>
+					<tbody class="divide-y">
+						for _, p := range persons {
+							<tr class="transition-colors hover:bg-muted/50">
+								<td class="px-4 py-3">
+									<a href={ personURL(p) } class="font-medium underline-offset-4 hover:underline">{ p.GivenName }</a>
+								</td>
+								<td class="px-4 py-3">{ p.FamilyName }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
 		}
 	}
 }
@@ -30,16 +39,24 @@ templ PersonsPage(persons []Person) {
 // PersonPage shows the details of a single person.
 templ PersonPage(p Person) {
 	@layout(p.GivenName + " " + p.FamilyName) {
-		<p><a href="/persons">← All persons</a></p>
-		<h1>{ p.GivenName } { p.FamilyName }</h1>
-		<dl>
-			<dt>Given name</dt>
-			<dd>{ p.GivenName }</dd>
-			<dt>Family name</dt>
-			<dd>{ p.FamilyName }</dd>
-			<dt>ID</dt>
-			<dd><code>{ p.ID.String() }</code></dd>
-		</dl>
+		<div class="mb-4">
+			@button.Button(button.Props{Href: "/persons", Variant: button.VariantGhost, Size: button.SizeSm}) {
+				← All persons
+			}
+		</div>
+		@pageTitle(p.GivenName+" "+p.FamilyName, "")
+		@card.Card() {
+			@card.Content() {
+				<dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3">
+					<dt class="text-muted-foreground">Given name</dt>
+					<dd>{ p.GivenName }</dd>
+					<dt class="text-muted-foreground">Family name</dt>
+					<dd>{ p.FamilyName }</dd>
+					<dt class="text-muted-foreground">ID</dt>
+					<dd><code class="font-mono text-xs">{ p.ID.String() }</code></dd>
+				</dl>
+			}
+		}
 	}
 }
 

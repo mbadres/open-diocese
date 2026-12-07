@@ -29,7 +29,7 @@ Single repo, one Go module per subproject (no Go workspace).
 | `server/` | Go JSON API (`github.com/mbadres/open-diocese/server`). Owns the OpenAPI contract and the domain. |
 | `web-client/` | Go HTML frontend with templ (`github.com/mbadres/open-diocese/web-client`). Talks to the server **only** via the JSON API. |
 | `identity-provider/` | Docker/Podman Compose stack for Zitadel (Traefik, Postgres, Zitadel API + Login v2). |
-| `mobile-client/`, `web-client-2/` | Empty placeholders. |
+| `mobile-client/` | Empty placeholder. |
 
 ### server
 
@@ -56,6 +56,14 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/pages/` — templ pages and handlers. Own view models (`pages.Person`) and
   interfaces (`PersonsService`), independent of wire types. `*_templ.go` files are generated.
   `HomePage` is static on purpose so it renders when the API is down.
+- `assets/` — embeds the built CSS/JS (`output.css`, `js/`) and serves them under
+  `/assets/`. Only embedded files are served (no directory listings). Use
+  `assets.StylesheetURL` (content-hashed `?v=`, cached immutable); other requests
+  revalidate via ETag. `ASSETS_DIR` (development only) serves the same files from disk,
+  uncached.
+- `components/`, `utils/` — shadcn-templ components, copied in via
+  `go tool shadcn-templ add <name>` (config: `components.json`, theme:
+  `assets/css/globals.css`). Owned code; review the diff after `add`.
 - `cmd/web-client/main.go` — wiring. Env: `PORT` (default 8081), `API_URL`
   (default `http://localhost:8080/api/v1`, must include the base path). HTTP client has
   a 10 s timeout.
@@ -81,14 +89,24 @@ cd web-client
 go generate ./...        # apiclient, templ (*_templ.go), JS bundle, output.css
 go test ./...
 go run ./cmd/web-client  # http://localhost:8081/
+./dev.sh                 # live reload via templ proxy: http://localhost:7331/
 ```
+
+`web-client/dev.sh` (VS Code task "Dev (web-client)") runs `go generate`, then watches
+with templ (`--watch --proxy`, rebuilds and restarts the server), Tailwind (`--watch=always`)
+and `shadcn-templ bundle --watch`, and sets `ASSETS_DIR=assets` so CSS/JS are read from
+disk uncached. It loads `.env`, but variables set in the shell win. It does not start the
+API server, and it cannot run at the same time as the "Web-Client" launch config (same
+port). Use the launch config for breakpoints.
 
 Env files: copy `.env.example` to `.env` in `server/`, `web-client/` and
 `identity-provider/`. Go does not read `.env` itself; VS Code (`envFile` in
 `.vscode/launch.json`) or the shell loads it. `.env` files are git-ignored.
 
 VS Code: launch configs "Server", "Web-Client", "Server + Web-Client" and
-"Server-Tests" run `go generate` first (`.vscode/tasks.json`).
+"Server-Tests" run `go generate` first (`.vscode/tasks.json`). "Web-Client (Dev)" and
+"Server + Web-Client (Dev)" run `web-client/dev.sh` (live reload, no breakpoints) via the
+built-in `node-terminal` type.
 
 ### Identity provider (Zitadel)
 
@@ -123,8 +141,10 @@ Agreed so far (may still be revised):
   server's domain/service layer, never in clients.
 - **Frontend:** templ + htmx, server-rendered, BFF pattern. The web-client will handle
   Zitadel OIDC and keep tokens server-side in the session. No npm (supply-chain risk);
-  third-party JS/CSS is vendored and pinned with a checksum. CSS approach still open
-  (Tailwind standalone CLI + daisyUI, or Pico).
+  third-party JS/CSS is vendored and pinned with a checksum. CSS: Tailwind v4
+  (standalone CLI) with shadcn-templ components (CLI copy workflow; components are owned
+  code in `web-client/components/`). No CDN or external fonts at runtime (privacy);
+  the system font stack is used.
 - **Identity:** Zitadel via standard OIDC. Roles and permissions are managed in the
   platform, not in Zitadel.
 - **Database:** Postgres by default, MySQL possible through the DB layer. Not

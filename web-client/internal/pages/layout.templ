@@ -1,5 +1,7 @@
 package pages
 
+import "github.com/mbadres/open-diocese/web-client/assets"
+
 // appName is shown in the header and in every page title.
 // Kept in one place because the product name may still change.
 const appName = "open-diocese"
@@ -8,15 +10,16 @@ const appName = "open-diocese"
 // header with navigation, the page content as children, and a footer.
 templ layout(title string) {
 	<!DOCTYPE html>
-	<html lang="en">
+	<html lang="en" class="h-full">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title } · { appName }</title>
+			<link rel="stylesheet" href={ assets.StylesheetURL() }/>
 		</head>
-		<body>
+		<body class="flex min-h-full flex-col bg-background text-foreground antialiased">
 			@header()
-			<main>
+			<main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
 				{ children... }
 			</main>
 			@footer()
@@ -26,19 +29,33 @@ templ layout(title string) {
 
 // header shows the product name and the main navigation.
 templ header() {
-	<header>
-		<a href="/">{ appName }</a>
-		<nav aria-label="Main">
-			<ul>
-				<li><a href="/persons">Persons</a></li>
-			</ul>
-		</nav>
+	<header class="border-b">
+		<div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+			<a href="/" class="font-semibold tracking-tight">{ appName }</a>
+			<nav aria-label="Main">
+				<ul class="flex gap-6 text-sm">
+					<li><a href="/persons" class="text-muted-foreground transition-colors hover:text-foreground">Persons</a></li>
+				</ul>
+			</nav>
+		</div>
 	</header>
 }
 
 // footer closes every page.
 templ footer() {
-	<footer>
-		<p>{ appName }</p>
+	<footer class="border-t">
+		<div class="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground">
+			<p>{ appName }</p>
+		</div>
 	</footer>
+}
+
+// pageTitle is the main heading of a page, with an optional lead text below it.
+templ pageTitle(title, lead string) {
+	<div class="mb-8 space-y-1">
+		<h1 class="text-2xl font-semibold tracking-tight">{ title }</h1>
+		if lead != "" {
+			<p class="text-muted-foreground">{ lead }</p>
+		}
+	</div>
 }

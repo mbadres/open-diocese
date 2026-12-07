@@ -1,5 +1,10 @@
 package pages
 
+import (
+	"github.com/mbadres/open-diocese/web-client/components/button"
+	"github.com/mbadres/open-diocese/web-client/components/card"
+)
+
 // section is an entry on the home page that leads to one area of the application.
 type section struct {
 	Title       string
@@ -21,13 +26,26 @@ var sections = []section{
 // so it renders even when the API is unavailable.
 templ HomePage() {
 	@layout("Home") {
-		<h1>Welcome to { appName }</h1>
-		<p>The church registry for dioceses and their parishes.</p>
-		<ul>
+		@pageTitle("Welcome to "+appName, "The church registry for dioceses and their parishes.")
+		<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			for _, s := range sections {
 				<li>
-					<a href={ s.URL }>{ s.Title }</a>
-					<p>{ s.Description }</p>
+					@card.Card(card.Props{Class: "h-full"}) {
+						@card.Header() {
+							@card.Title() {
+								<h2>{ s.Title }</h2>
+							}
+							@card.Description() {
+								{ s.Description }
+							}
+						}
+						@card.Footer(card.FooterProps{Class: "mt-auto"}) {
+							// s.URL is a constant from this file, never user input (Href bypasses URL sanitizing).
+							@button.Button(button.Props{Href: string(s.URL), Variant: button.VariantOutline, Size: button.SizeSm}) {
+								Open { s.Title }
+							}
+						}
+					}
 				</li>
 			}
 		</ul>
