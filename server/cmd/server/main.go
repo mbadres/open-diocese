@@ -49,7 +49,7 @@ func run() error {
 		return fmt.Errorf("API_DOCUMENTATION_ENABLED: %w", err)
 	}
 
-	store, closeDB, err := openStore(context.Background(), info.Env)
+	store, closeDB, err := openStore(context.Background(), info.Environment)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func run() error {
 // openStore connects to the database configured by the DATABASE_* variables, applies
 // pending migrations and, in development, inserts sample persons into an empty
 // table. The password is never logged.
-func openStore(ctx context.Context, env appinfo.Env) (*storage.Persons, func() error, error) {
+func openStore(ctx context.Context, environment appinfo.Environment) (*storage.Persons, func() error, error) {
 	cfg, err := database.ConfigFromEnv(os.Getenv)
 	if err != nil {
 		return nil, nil, err
@@ -90,7 +90,7 @@ func openStore(ctx context.Context, env appinfo.Env) (*storage.Persons, func() e
 	store := storage.NewPersons(client)
 	log.Printf("using %s", cfg)
 
-	if env == appinfo.Development {
+	if environment == appinfo.Development {
 		seeded, err := store.SeedIfEmpty(ctx, person.SamplePersons())
 		if err != nil {
 			client.Close()

@@ -8,13 +8,13 @@ import (
 	"runtime/debug"
 )
 
-// Env is the deployment environment.
-type Env string
+// Environment is the deployment environment.
+type Environment string
 
 const (
-	Development Env = "development"
-	Staging     Env = "staging"
-	Production  Env = "production"
+	Development Environment = "development"
+	Staging     Environment = "staging"
+	Production  Environment = "production"
 )
 
 // DefaultName is used when APPLICATION_NAME is unset. Keep the product name here only.
@@ -22,14 +22,14 @@ const DefaultName = "open-diocese"
 
 // Info identifies the running application.
 type Info struct {
-	Name    string
-	Version string
-	Env     Env
+	Name        string
+	Version     string
+	Environment Environment
 }
 
 // String formats the info for logs, e.g. "open-diocese 1.2.0 (production)".
 func (i Info) String() string {
-	return fmt.Sprintf("%s %s (%s)", i.Name, i.Version, i.Env)
+	return fmt.Sprintf("%s %s (%s)", i.Name, i.Version, i.Environment)
 }
 
 // FromEnv reads the info via getenv (os.Getenv in production, a stub in tests).
@@ -41,9 +41,9 @@ func (i Info) String() string {
 //     missing variable never enables development behavior by accident.
 func FromEnv(getenv func(string) string) (Info, error) {
 	info := Info{
-		Name:    getenv("APPLICATION_NAME"),
-		Version: getenv("APPLICATION_VERSION"),
-		Env:     Env(getenv("APPLICATION_ENVIRONMENT")),
+		Name:        getenv("APPLICATION_NAME"),
+		Version:     getenv("APPLICATION_VERSION"),
+		Environment: Environment(getenv("APPLICATION_ENVIRONMENT")),
 	}
 	if info.Name == "" {
 		info.Name = DefaultName
@@ -51,12 +51,12 @@ func FromEnv(getenv func(string) string) (Info, error) {
 	if info.Version == "" {
 		info.Version = buildVersion()
 	}
-	switch info.Env {
+	switch info.Environment {
 	case "":
-		info.Env = Production
+		info.Environment = Production
 	case Development, Staging, Production:
 	default:
-		return Info{}, fmt.Errorf("APPLICATION_ENVIRONMENT: %q is invalid, want %q, %q or %q", info.Env, Development, Staging, Production)
+		return Info{}, fmt.Errorf("APPLICATION_ENVIRONMENT: %q is invalid, want %q, %q or %q", info.Environment, Development, Staging, Production)
 	}
 	return info, nil
 }

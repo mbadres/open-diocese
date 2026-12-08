@@ -19,7 +19,7 @@ import (
 	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
 )
 
-var testInfo = appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: appinfo.Development}
+var testInfo = appinfo.Info{Name: "Pachomius", Version: "1.2.3", Environment: appinfo.Development}
 
 var maxID = uuid.MustParse("6f1c2a9e-3b4d-4c1a-9e2f-1a2b3c4d5e01")
 
@@ -258,14 +258,14 @@ func TestPagesAreCSPCompatible(t *testing.T) {
 }
 
 func TestVersionShownOutsideProduction(t *testing.T) {
-	for _, env := range []appinfo.Env{appinfo.Development, appinfo.Staging} {
-		info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: env}
-		wantHTML(t, getWith(t, info, sample(), "/"), "Version 1.2.3 · "+string(env))
+	for _, environment := range []appinfo.Environment{appinfo.Development, appinfo.Staging} {
+		info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Environment: environment}
+		wantHTML(t, getWith(t, info, sample(), "/"), "Version 1.2.3 · "+string(environment))
 	}
 }
 
 func TestVersionHiddenInProduction(t *testing.T) {
-	info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Env: appinfo.Production}
+	info := appinfo.Info{Name: "Pachomius", Version: "1.2.3", Environment: appinfo.Production}
 	rec := getWith(t, info, sample(), "/")
 	wantHTML(t, rec, "Pachomius")
 	for _, leak := range []string{"1.2.3", "Version", "production"} {

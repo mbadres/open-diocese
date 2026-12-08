@@ -15,7 +15,7 @@ func TestFromEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Info{Name: "Pachomius", Version: "1.2.0", Env: Development}
+	want := Info{Name: "Pachomius", Version: "1.2.0", Environment: Development}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -35,8 +35,8 @@ func TestFromEnvDefaults(t *testing.T) {
 	if got.Version == "" {
 		t.Error("Version is empty, want the build version")
 	}
-	if got.Env != Production {
-		t.Errorf("Env = %q, want %q (fail safe)", got.Env, Production)
+	if got.Environment != Production {
+		t.Errorf("Environment = %q, want %q (fail safe)", got.Environment, Production)
 	}
 }
 
@@ -49,14 +49,14 @@ func TestFromEnvRejectsUnknownEnv(t *testing.T) {
 }
 
 func TestFromEnvAcceptsAllEnvs(t *testing.T) {
-	for _, want := range []Env{Development, Staging, Production} {
+	for _, want := range []Environment{Development, Staging, Production} {
 		got, err := FromEnv(env(map[string]string{"APPLICATION_ENVIRONMENT": string(want)}))
 		if err != nil {
 			t.Errorf("APPLICATION_ENVIRONMENT=%q: %v", want, err)
 			continue
 		}
-		if got.Env != want {
-			t.Errorf("APPLICATION_ENVIRONMENT=%q: Env = %q", want, got.Env)
+		if got.Environment != want {
+			t.Errorf("APPLICATION_ENVIRONMENT=%q: Environment = %q", want, got.Environment)
 		}
 	}
 }

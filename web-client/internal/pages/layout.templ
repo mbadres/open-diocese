@@ -52,8 +52,8 @@ templ footer() {
 	<footer class="border-t">
 		<div class="mx-auto flex max-w-5xl justify-between gap-4 px-4 py-6 text-sm text-muted-foreground">
 			<p>{ app(ctx).Name }</p>
-			if app(ctx).Env != appinfo.Production {
-				<p>Version { app(ctx).Version } · { string(app(ctx).Env) }</p>
+			if app(ctx).Environment != appinfo.Production {
+				<p>Version { app(ctx).Version } · { string(app(ctx).Environment) }</p>
 			}
 		</div>
 	</footer>
