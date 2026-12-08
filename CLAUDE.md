@@ -126,6 +126,21 @@ VS Code: launch configs "Server", "Web-Client", "Server + Web-Client" and
 "Server + Web-Client (Dev)" run `web-client/dev.sh` (live reload, no breakpoints) via the
 built-in `node-terminal` type.
 
+### Databases (server)
+
+```sh
+cd server
+podman compose up -d --wait                    # Postgres (127.0.0.1:$POSTGRES_PORT)
+podman compose --profile mysql up -d --wait    # plus MySQL (127.0.0.1:$MYSQL_PORT)
+podman compose --profile mysql down -v         # stop and delete all data
+```
+
+- `server/compose.yaml` (project `open-diocese-db`), values from `server/.env`. Images
+  pinned to multi-arch index digests. Separate from Zitadel's Postgres.
+- Each server has three databases (created by `server/db/*-init.sh` on first start):
+  the app database, `atlas_dev` (must stay empty; used to compute migrations) and
+  `open_diocese_test` (store tests). Init scripts only run on an empty volume.
+
 ### Identity provider (Zitadel)
 
 ```sh
