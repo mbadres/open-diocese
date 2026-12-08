@@ -21,6 +21,7 @@ type Person struct {
 
 // Store gives access to stored persons.
 type Store interface {
+	// List returns all persons ordered by family name, given name and id.
 	List(ctx context.Context) ([]Person, error)
 	Get(ctx context.Context, id uuid.UUID) (Person, error)
 }

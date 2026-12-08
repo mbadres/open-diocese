@@ -25,3 +25,8 @@ coverage.html
 /web-client/assets/css/output.css
 /web-client/assets/js/
 /web-client/components/scripts_bundle.go
+
+# Generated Ent client: only the schema and the generate directive are source
+/server/ent/*
+!/server/ent/schema/
+!/server/ent/generate.go

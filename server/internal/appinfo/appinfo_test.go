@@ -8,9 +8,9 @@ func env(m map[string]string) func(string) string {
 
 func TestFromEnv(t *testing.T) {
 	got, err := FromEnv(env(map[string]string{
-		"APP_NAME":    "Pachomius",
-		"APP_VERSION": "1.2.0",
-		"APP_ENV":     "development",
+		"APPLICATION_NAME":        "Pachomius",
+		"APPLICATION_VERSION":     "1.2.0",
+		"APPLICATION_ENVIRONMENT": "development",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -42,21 +42,21 @@ func TestFromEnvDefaults(t *testing.T) {
 
 func TestFromEnvRejectsUnknownEnv(t *testing.T) {
 	for _, v := range []string{"prod", "dev", "stage", "Production", "Staging", "test", " development"} {
-		if _, err := FromEnv(env(map[string]string{"APP_ENV": v})); err == nil {
-			t.Errorf("APP_ENV=%q accepted, want error", v)
+		if _, err := FromEnv(env(map[string]string{"APPLICATION_ENVIRONMENT": v})); err == nil {
+			t.Errorf("APPLICATION_ENVIRONMENT=%q accepted, want error", v)
 		}
 	}
 }
 
 func TestFromEnvAcceptsAllEnvs(t *testing.T) {
 	for _, want := range []Env{Development, Staging, Production} {
-		got, err := FromEnv(env(map[string]string{"APP_ENV": string(want)}))
+		got, err := FromEnv(env(map[string]string{"APPLICATION_ENVIRONMENT": string(want)}))
 		if err != nil {
-			t.Errorf("APP_ENV=%q: %v", want, err)
+			t.Errorf("APPLICATION_ENVIRONMENT=%q: %v", want, err)
 			continue
 		}
 		if got.Env != want {
-			t.Errorf("APP_ENV=%q: Env = %q", want, got.Env)
+			t.Errorf("APPLICATION_ENVIRONMENT=%q: Env = %q", want, got.Env)
 		}
 	}
 }

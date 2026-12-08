@@ -1,5 +1,5 @@
 // Package appinfo describes the running application: name, version and environment.
-// It is configured through APP_NAME, APP_VERSION and APP_ENV.
+// It is configured through APPLICATION_NAME, APPLICATION_VERSION and APPLICATION_ENVIRONMENT.
 package appinfo
 
 import (
@@ -17,7 +17,7 @@ const (
 	Production  Env = "production"
 )
 
-// DefaultName is used when APP_NAME is unset. Keep the product name here only.
+// DefaultName is used when APPLICATION_NAME is unset. Keep the product name here only.
 const DefaultName = "open-diocese"
 
 // Info identifies the running application.
@@ -34,16 +34,16 @@ func (i Info) String() string {
 
 // FromEnv reads the info via getenv (os.Getenv in production, a stub in tests).
 //
-//   - APP_NAME defaults to DefaultName.
-//   - APP_VERSION defaults to the git tag the binary was built from, otherwise "dev"
+//   - APPLICATION_NAME defaults to DefaultName.
+//   - APPLICATION_VERSION defaults to the git tag the binary was built from, otherwise "dev"
 //     (never a commit hash).
-//   - APP_ENV must be "development", "staging" or "production"; it defaults to production, so a
+//   - APPLICATION_ENVIRONMENT must be "development", "staging" or "production"; it defaults to production, so a
 //     missing variable never enables development behavior by accident.
 func FromEnv(getenv func(string) string) (Info, error) {
 	info := Info{
-		Name:    getenv("APP_NAME"),
-		Version: getenv("APP_VERSION"),
-		Env:     Env(getenv("APP_ENV")),
+		Name:    getenv("APPLICATION_NAME"),
+		Version: getenv("APPLICATION_VERSION"),
+		Env:     Env(getenv("APPLICATION_ENVIRONMENT")),
 	}
 	if info.Name == "" {
 		info.Name = DefaultName
@@ -56,7 +56,7 @@ func FromEnv(getenv func(string) string) (Info, error) {
 		info.Env = Production
 	case Development, Staging, Production:
 	default:
-		return Info{}, fmt.Errorf("APP_ENV: %q is invalid, want %q, %q or %q", info.Env, Development, Staging, Production)
+		return Info{}, fmt.Errorf("APPLICATION_ENVIRONMENT: %q is invalid, want %q, %q or %q", info.Env, Development, Staging, Production)
 	}
 	return info, nil
 }

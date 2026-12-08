@@ -196,7 +196,7 @@ func TestAppInfoOnEveryPage(t *testing.T) {
 		rec := get(t, sample(), path)
 		wantHTML(t, rec, "· Pachomius</title>", "Version 1.2.3", "development")
 		if strings.Contains(rec.Body.String(), appinfo.DefaultName) {
-			t.Errorf("GET %s: default name rendered instead of APP_NAME", path)
+			t.Errorf("GET %s: default name rendered instead of APPLICATION_NAME", path)
 		}
 	}
 }

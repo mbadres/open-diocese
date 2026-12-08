@@ -41,7 +41,7 @@ for p in "$port" "$proxy_port"; do
 done
 
 # Serve CSS/JS from disk so watcher output shows up without a rebuild (see assets.UseDir).
-export ASSETS_DIR=assets
+export ASSETS_DIRECTORY=assets
 
 # Generate everything once, so the first start is complete.
 go generate ./...

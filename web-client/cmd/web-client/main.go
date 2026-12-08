@@ -43,9 +43,9 @@ func main() {
 
 	// Development only (set by dev.sh): read CSS/JS from disk so watcher output shows up
 	// without a rebuild. Unset in production, where the embedded files are served.
-	if dir := os.Getenv("ASSETS_DIR"); dir != "" {
+	if dir := os.Getenv("ASSETS_DIRECTORY"); dir != "" {
 		if err := assets.UseDir(dir); err != nil {
-			log.Fatalf("ASSETS_DIR: %v", err)
+			log.Fatalf("ASSETS_DIRECTORY: %v", err)
 		}
 		log.Printf("development mode: serving assets from %s", dir)
 	}

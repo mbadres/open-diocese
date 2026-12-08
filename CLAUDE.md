@@ -17,7 +17,7 @@ Project knowledge for Claude Code (and humans) working in this repository.
 
 open-diocese is a self-hostable, open-source church registry ("kirchliches Meldewesen")
 for patriarchates, dioceses and their churches. The product name may change
-(e.g. "Pachomius"), so keep it in one place: `APP_NAME` in the env files, with the
+(e.g. "Pachomius"), so keep it in one place: `APPLICATION_NAME` in the env files, with the
 fallback `appinfo.DefaultName` (`internal/appinfo/` in each module). License: see `LICENSE`.
 
 ## Repository layout
@@ -41,13 +41,24 @@ Single repo, one Go module per subproject (no Go workspace).
   (`/api/v1`); a test enforces it matches `servers[0].url` in the spec. Every response
   gets `nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and a
   `default-src 'none'` CSP; the docs page sets its own CSP.
-- `internal/person/` — domain package for persons. No HTTP knowledge. `Store` interface;
-  `MemoryStore` + `SamplePersons()` stand in until a database layer exists.
+- `internal/person/` — domain package for persons. No HTTP or database knowledge.
+  `Store` interface (lists ordered by family name, given name, id); `MemoryStore` for
+  API handler tests; `SamplePersons()` as development seed data.
+- `internal/database/` — `ConfigFromEnv` (`DATABASE_*` fields; the URL/DSN is built here,
+  escaped), `Open` (pool limits, 5 s ping; MySQL always gets `parseTime`), `Migrate`
+  (golang-migrate on a separate connection, MySQL with `multiStatements`), `NewClient`
+  (Ent). `Config.String()` and errors never contain the password.
+- `internal/storage/` — `person.Store` on Ent (`Persons`, `SeedIfEmpty`). The only
+  package besides `database` that imports Ent.
 - `internal/docs/` — serves the spec and a vendored Scalar API reference at `/api/docs/`
   with a strict CSP (no external resources at runtime). `scalar.js` is a pinned, vendored
   copy; its version and sha256 are documented in `docs.go`.
 - `cmd/server/main.go` — wiring. Config via env: `PORT` (default 8080),
-  `API_DOCS_ENABLED` (default true, parsed strictly), plus the app info below.
+  `API_DOCUMENTATION_ENABLED` (default true, parsed strictly), the database (`DATABASE_DRIVER`
+  `postgres` | `mysql` strict; `DATABASE_HOST` default `localhost`; `DATABASE_PORT` empty = 5432 /
+  3306; `DATABASE_USER`, `DATABASE_NAME` required; `DATABASE_PASSWORD` never logged), plus the app info
+  below. At startup: migrate, open, and in `development` seed
+  `SamplePersons()` into an empty table. An unreachable database exits within ~5 s.
 
 ### web-client
 
@@ -63,7 +74,7 @@ Single repo, one Go module per subproject (no Go workspace).
   `/assets/`. Own JS lives in files, never inline, so a strict CSP stays possible. Only embedded files are served (no directory listings). Use
   `assets.StylesheetURL` / `assets.ThemeScriptURL` (content-hashed `?v=`, cached
   immutable); other requests
-  revalidate via ETag. `ASSETS_DIR` (development only) serves the same files from disk,
+  revalidate via ETag. `ASSETS_DIRECTORY` (development only) serves the same files from disk,
   uncached.
 - `components/`, `utils/` — shadcn-templ components, copied in via
   `go tool shadcn-templ add <name>` (config: `components.json`, theme:
@@ -106,15 +117,15 @@ go run ./cmd/web-client  # http://localhost:8081/
 
 `web-client/dev.sh` (VS Code task "Dev (web-client)") runs `go generate`, then watches
 with templ (`--watch --proxy`, rebuilds and restarts the server), Tailwind (`--watch=always`)
-and `shadcn-templ bundle --watch`, and sets `ASSETS_DIR=assets` so CSS/JS are read from
+and `shadcn-templ bundle --watch`, and sets `ASSETS_DIRECTORY=assets` so CSS/JS are read from
 disk uncached. It loads `.env`, but variables set in the shell win. It does not start the
 API server, and it cannot run at the same time as the "Web-Client" launch config (same
 port). Use the launch config for breakpoints.
 
 App info (server and web-client, `internal/appinfo/`, one copy per module):
-`APP_NAME` (default `open-diocese`), `APP_VERSION` (never a commit hash; empty = the
+`APPLICATION_NAME` (default `open-diocese`), `APPLICATION_VERSION` (never a commit hash; empty = the
 git tag the binary was built from, e.g. `server/v1.2.0` -> `v1.2.0`, otherwise `dev`),
-`APP_ENV` (`development` | `staging` | `production`, strictly parsed, unset = production so nothing
+`APPLICATION_ENVIRONMENT` (`development` | `staging` | `production`, strictly parsed, unset = production so nothing
 dev-only is enabled by accident). Both log `starting <name> <version> (<env>)`.
 
 Env files: copy `.env.example` to `.env` in `server/`, `web-client/` and
@@ -130,16 +141,50 @@ built-in `node-terminal` type.
 
 ```sh
 cd server
-podman compose up -d --wait                    # Postgres (127.0.0.1:$POSTGRES_PORT)
-podman compose --profile mysql up -d --wait    # plus MySQL (127.0.0.1:$MYSQL_PORT)
-podman compose --profile mysql down -v         # stop and delete all data
+podman compose up -d --wait                                        # Postgres (default)
+podman compose stop postgres && podman compose up -d --wait mysql  # switch to MySQL
+podman compose stop mysql && podman compose up -d --wait postgres  # switch back
+podman compose down -v                                             # stop, delete all data
 ```
 
-- `server/compose.yaml` (project `open-diocese-db`), values from `server/.env`. Images
-  pinned to multi-arch index digests. Separate from Zitadel's Postgres.
+- `server/compose.yaml` (project `open-diocese-db`), values from `server/.env`: both
+  servers create `DATABASE_USER`/`DATABASE_PASSWORD`/`DATABASE_NAME` (no separate
+  container credentials; MySQL root gets `DATABASE_PASSWORD`) and publish on
+  `127.0.0.1:DATABASE_PORT`, so only one runs at a time. Stopping keeps the data. To
+  use MySQL, switch the container and set `DATABASE_DRIVER="mysql"`. Images pinned to
+  multi-arch index digests. Separate from Zitadel's Postgres.
 - Each server has three databases (created by `server/db/*-init.sh` on first start):
   the app database, `atlas_dev` (must stay empty; used to compute migrations) and
-  `open_diocese_test` (store tests). Init scripts only run on an empty volume.
+  `open_diocese_test` (database tests). Init scripts only run on an empty volume.
+- Database tests (`internal/database`, `internal/storage`) use the `DATABASE_*`
+  settings with the database name from `TEST_DATABASE_NAME` and skip without it (so
+  they never empty the app database). They share `open_diocese_test`, so run them
+  with `-p 1`, against the running container:
+
+  ```sh
+  set -a; . ./.env; set +a
+  TEST_DATABASE_NAME=open_diocese_test go test -p 1 ./...                        # Postgres
+  DATABASE_DRIVER=mysql TEST_DATABASE_NAME=open_diocese_test go test -p 1 ./...  # MySQL running
+  ```
+
+### Schema changes (Ent)
+
+```sh
+cd server
+# 1. edit ent/schema/*.go
+go generate ./...                                      # regenerate the Ent client
+go run ./cmd/migrations <name>                         # Postgres running: migrations/postgres/
+podman compose stop postgres && podman compose up -d --wait mysql
+DATABASE_DRIVER=mysql go run ./cmd/migrations <name>   # migrations/mysql/
+podman compose stop mysql && podman compose up -d --wait postgres
+```
+
+- Ent client in `server/ent/` is generated and git-ignored; `ent/schema/` and
+  `ent/generate.go` are source. Migration files (incl. `atlas.sum`) are committed and
+  never edited once released; the server applies pending ones at startup.
+- `go test ./migrations` fails while a migration exists for only one database.
+- Keep both databases equivalent in the schema: set `MaxLen` on strings, use the shared
+  `timestamp` schema type for times (MySQL `datetime(6)`, not `TIMESTAMP`).
 
 ### Identity provider (Zitadel)
 
@@ -180,8 +225,9 @@ Agreed so far (may still be revised):
   the system font stack is used.
 - **Identity:** Zitadel via standard OIDC. Roles and permissions are managed in the
   platform, not in Zitadel.
-- **Database:** Postgres by default, MySQL possible through the DB layer. Not
-  implemented yet (in-memory store for now).
+- **Database:** Ent; Postgres by default, MySQL by changing the `DATABASE_*` env only.
+  Versioned migrations per dialect (Atlas diff, golang-migrate format), applied at
+  startup. No database-specific SQL in application code.
 - **Layering:** domain packages know nothing about HTTP; HTTP layers map between domain
   and API types; frontend pages know nothing about API wire types.
 - **Dependencies:** keep them minimal; prefer the standard library (`net/http` ServeMux

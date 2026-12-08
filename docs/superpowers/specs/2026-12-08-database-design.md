@@ -60,15 +60,22 @@ Chosen by the maintainer: **Ent**.
 ### Configuration (`server/.env`)
 
 ```
-DB_DRIVER="postgres"   # postgres | mysql
-DB_URL="postgres://open_diocese:…@localhost:5432/open_diocese?sslmode=disable"
+DATABASE_DRIVER="postgres"   # postgres | mysql
+DATABASE_HOST="localhost"
+DATABASE_PORT=""             # empty = 5432 / 3306
+DATABASE_USER="open_diocese"
+DATABASE_PASSWORD="…"
+DATABASE_NAME="open_diocese"
 ```
 
-- `DB_DRIVER` is parsed strictly (unknown value: exit at startup). It selects the
+- `DATABASE_DRIVER` is parsed strictly (unknown value: exit at startup). It selects the
   `database/sql` driver and the Ent dialect.
-- `DB_URL` is passed to the driver as-is, in that driver's native format
-  (Postgres URL; MySQL DSN `user:pass@tcp(host:3306)/db?parseTime=true`). Both forms are
-  documented in `.env.example`. Never logged (contains the password).
+- Separate fields instead of a driver-native URL (revised by the maintainer): no
+  driver-specific DSN syntax for self-hosters and no duplicated credentials. The server
+  builds the Postgres URL / MySQL config itself, escaping every part. The password is
+  never logged. The local containers use the same `DATABASE_*` values, including
+  `DATABASE_PORT` (revised by the maintainer: no separate container ports), so only one
+  of them runs at a time.
 - Drivers compiled in: `github.com/jackc/pgx/v5/stdlib` (Postgres) and
   `github.com/go-sql-driver/mysql` (MySQL). Both are needed so that switching is
   configuration only.
@@ -80,7 +87,7 @@ DB_URL="postgres://open_diocese:…@localhost:5432/open_diocese?sslmode=disable"
 | `server/ent/schema/` | Ent schema in Go (committed). First entity: `Person` (UUID id, given name, family name, created/updated timestamps). |
 | `server/ent/` (rest) | Generated Ent client (git-ignored, `go generate`). |
 | `server/migrations/postgres/`, `server/migrations/mysql/` | Versioned SQL migrations per dialect, generated from the schema (committed; they are the schema history). |
-| `server/internal/database/` | Opens the connection from `DB_DRIVER`/`DB_URL`, sets pool limits, pings with timeout, applies pending migrations of the matching dialect. |
+| `server/internal/database/` | Opens the connection from the `DATABASE_*` settings, sets pool limits, pings with timeout, applies pending migrations of the matching dialect. |
 | `server/internal/storage/` | `person.Store` implementation on top of the Ent client; maps Ent entities to `person.Person` and Ent's not-found error to `person.ErrNotFound`. |
 
 `internal/person` keeps the `Store` interface and the domain type unchanged.
@@ -102,7 +109,7 @@ DB_URL="postgres://open_diocese:…@localhost:5432/open_diocese?sslmode=disable"
 
 ### Sample data
 
-When `APP_ENV=development` and the person table is empty, the server inserts
+When `APPLICATION_ENVIRONMENT=development` and the person table is empty, the server inserts
 `person.SamplePersons()` at startup. Never in staging or production.
 
 ### Local database containers
@@ -110,21 +117,22 @@ When `APP_ENV=development` and the person table is empty, the server inserts
 - `server/compose.yaml` with two services, both with pinned image (major version plus
   digest), named volume, healthcheck, port published on `127.0.0.1` only:
   - `postgres`: starts by default (`podman compose up -d --wait`).
-  - `mysql`: only on demand via the compose profile `mysql`
-    (`podman compose --profile mysql up -d --wait`), for generating MySQL migrations
-    and running the store tests against MySQL.
-- Credentials and ports from `server/.env` (`POSTGRES_*`, `MYSQL_*`), defaults in
-  `.env.example`.
+  - `mysql`: only on demand, by name, after stopping postgres
+    (`podman compose up -d --wait mysql`), for generating MySQL migrations and
+    running the store tests against MySQL.
+- Credentials and port from `server/.env` (`DATABASE_*`), defaults in `.env.example`.
+- Migrations are generated per database, one container at a time; a test fails while
+  a migration exists for only one of them.
 - Commands documented in CLAUDE.md (start, start with MySQL, reset with `down -v`).
 - Separate from Zitadel's Postgres (different stack, different data).
 
 ### Tests
 
-- Store tests (`internal/storage`) run against a real database given by
-  `TEST_DB_DRIVER`/`TEST_DB_URL`; skipped with a clear message when unset. Each test
+- Store tests (`internal/storage`) run against a real database: the `DATABASE_*` settings
+  with the name from `TEST_DATABASE_NAME`; skipped with a clear message when unset. Each test
   uses a fresh schema (migrated) and cleans up.
 - Locally: against the compose Postgres, and against the on-demand MySQL when it runs
-  (`TEST_DB_DRIVER=mysql`). A CI matrix for both is a separate roadmap item.
+  (`DATABASE_DRIVER=mysql`). A CI matrix for both is a separate roadmap item.
 - API tests keep using `MemoryStore`.
 
 ## Decided by the maintainer
@@ -138,12 +146,12 @@ When `APP_ENV=development` and the person table is empty, the server inserts
 ## Calls made in this design (open for correction)
 
 - Scope: foundation with persons only; domain model is the next step.
-- Env variables `DB_DRIVER` + `DB_URL` (driver-native URL format).
+- Env variables `DATABASE_DRIVER` + separate `DATABASE_*` fields (revised from `DB_URL`).
 - Migrations applied automatically at server start.
 - Migration files committed, generated Ent client not committed.
 - Compose file in `server/`, Postgres port bound to localhost only.
 - Sample data only in development and only into an empty table.
-- Store tests against a real database, skipped without `TEST_DB_URL`.
+- Store tests against a real database, skipped without `TEST_DATABASE_NAME`.
 
 ## Left to the builder
 
