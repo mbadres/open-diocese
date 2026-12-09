@@ -255,6 +255,10 @@ application/registration → TP4 member app → TP5 cross-diocese & privacy.
   `go generate ./...` in **both** `server/` and `web-client/`. Generated files
   (`*.gen.go`, `*_templ.go`, `components/scripts_bundle.go`, `assets/css/output.css`,
   `assets/js/`) are git-ignored and never edited by hand.
+- `operationId` = HTTP method + path segments in PascalCase, path parameters as
+  `By<Param>`, so generated functions match the endpoint: `GET /users` → `getUsers`,
+  `GET /users/me` → `getUsersMe`, `GET /persons/{id}` → `getPersonsByID`,
+  `POST /persons` → `postPersons`.
 - web-client generation lives in one place: `web-client/generate.go` (templ, then
   shadcn-templ bundle, then Tailwind last). `internal/apiclient/generate.go` runs
   oapi-codegen.

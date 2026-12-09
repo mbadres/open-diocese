@@ -42,7 +42,7 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	return v
 }
 
-func TestPing(t *testing.T) {
+func TestGetPing(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/v1/ping")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -52,14 +52,14 @@ func TestPing(t *testing.T) {
 	}
 }
 
-func TestPingRejectsPost(t *testing.T) {
+func TestGetPingRejectsPost(t *testing.T) {
 	rec := do(t, http.MethodPost, "/api/v1/ping")
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusMethodNotAllowed)
 	}
 }
 
-func TestListPersons(t *testing.T) {
+func TestGetPersons(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/v1/persons")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -70,7 +70,7 @@ func TestListPersons(t *testing.T) {
 	}
 }
 
-func TestGetPerson(t *testing.T) {
+func TestGetPersonsByID(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/v1/persons/"+knownID)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -81,7 +81,7 @@ func TestGetPerson(t *testing.T) {
 	}
 }
 
-func TestGetPersonNotFound(t *testing.T) {
+func TestGetPersonsByIDNotFound(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/v1/persons/00000000-0000-4000-8000-000000000000")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -141,7 +141,7 @@ func TestDocsDisabled(t *testing.T) {
 	}
 }
 
-func TestGetPersonInvalidID(t *testing.T) {
+func TestGetPersonsByIDInvalidID(t *testing.T) {
 	rec := do(t, http.MethodGet, "/api/v1/persons/not-a-uuid")
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)

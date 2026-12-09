@@ -7,7 +7,7 @@ servers:
 paths:
   /ping:
     get:
-      operationId: ping
+      operationId: getPing
       summary: Liveness check
       responses:
         "200":
@@ -18,7 +18,7 @@ paths:
                 $ref: "#/components/schemas/Pong"
   /persons:
     get:
-      operationId: listPersons
+      operationId: getPersons
       summary: List all persons
       responses:
         "200":
@@ -31,7 +31,7 @@ paths:
                   $ref: "#/components/schemas/Person"
   /persons/{id}:
     get:
-      operationId: getPerson
+      operationId: getPersonsByID
       summary: Get a single person
       parameters:
         - name: id

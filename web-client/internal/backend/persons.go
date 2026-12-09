@@ -28,7 +28,7 @@ func NewPersons(client apiclient.ClientWithResponsesInterface) *Persons {
 
 // List returns all persons.
 func (s *Persons) List(ctx context.Context) ([]pages.Person, error) {
-	res, err := s.client.ListPersonsWithResponse(ctx)
+	res, err := s.client.GetPersonsWithResponse(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list persons: %w", err)
 	}
@@ -44,7 +44,7 @@ func (s *Persons) List(ctx context.Context) ([]pages.Person, error) {
 
 // Get returns the person with the given id, or pages.ErrNotFound.
 func (s *Persons) Get(ctx context.Context, id uuid.UUID) (pages.Person, error) {
-	res, err := s.client.GetPersonWithResponse(ctx, id)
+	res, err := s.client.GetPersonsByIDWithResponse(ctx, id)
 	if err != nil {
 		return pages.Person{}, fmt.Errorf("get person %s: %w", id, err)
 	}
