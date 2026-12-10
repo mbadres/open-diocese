@@ -44,6 +44,10 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/person/` — domain package for persons. No HTTP or database knowledge.
   `Store` interface (lists ordered by family name, given name, id); `MemoryStore` for
   API handler tests; `SamplePersons()` as development seed data.
+- `internal/user/` — domain package for platform users (accounts, not persons).
+  `Identity` (issuer, subject, optional email/name from the token), `User` (own UUID),
+  `Store.Ensure` (find or create by issuer + subject; empty values never erase stored
+  ones), `WithUser`/`FromContext` for the request context, `MemoryStore` for tests.
 - `internal/database/` — `ConfigFromEnv` (`DATABASE_*` fields; the URL/DSN is built here,
   escaped), `Open` (pool limits, 5 s ping; MySQL always gets `parseTime`), `Migrate`
   (golang-migrate on a separate connection, MySQL with `multiStatements`), `NewClient`
