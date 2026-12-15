@@ -52,8 +52,9 @@ Single repo, one Go module per subproject (no Go workspace).
   escaped), `Open` (pool limits, 5 s ping; MySQL always gets `parseTime`), `Migrate`
   (golang-migrate on a separate connection, MySQL with `multiStatements`), `NewClient`
   (Ent). `Config.String()` and errors never contain the password.
-- `internal/storage/` — `person.Store` on Ent (`Persons`, `SeedIfEmpty`). The only
-  package besides `database` that imports Ent.
+- `internal/storage/` — `person.Store` (`Persons`, `SeedIfEmpty`) and `user.Store`
+  (`Users`; writes only on changes, cuts overlong names, drops overlong emails) on Ent.
+  The only package besides `database` that imports Ent.
 - `internal/docs/` — serves the spec and a vendored Scalar API reference at `/api/docs/`
   with a strict CSP (no external resources at runtime). `scalar.js` is a pinned, vendored
   copy; its version and sha256 are documented in `docs.go`.

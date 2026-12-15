@@ -3,48 +3,19 @@ package storage
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
 
-	"github.com/mbadres/open-diocese/server/internal/database"
 	"github.com/mbadres/open-diocese/server/internal/person"
 )
 
 var _ person.Store = (*Persons)(nil)
 
-// newPersons returns a store on the migrated, emptied test database: the DATABASE_*
-// settings (as in .env) with the database name from TEST_DATABASE_NAME, or skips.
+// newPersons returns a person store on the emptied test database (see newClient).
 func newPersons(t *testing.T) *Persons {
 	t.Helper()
-	name := os.Getenv("TEST_DATABASE_NAME")
-	if name == "" {
-		t.Skip("TEST_DATABASE_NAME not set; start the containers (see CLAUDE.md) to run database tests")
-	}
-	cfg, err := database.ConfigFromEnv(func(k string) string {
-		if k == "DATABASE_NAME" {
-			return name
-		}
-		return os.Getenv(k)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx := context.Background()
-	if err := database.Migrate(ctx, cfg); err != nil {
-		t.Fatal(err)
-	}
-	db, err := database.Open(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := database.NewClient(db, cfg.Driver)
-	t.Cleanup(func() { c.Close() })
-	if _, err := c.Person.Delete().Exec(ctx); err != nil {
-		t.Fatal(err)
-	}
-	return NewPersons(c)
+	return NewPersons(newClient(t))
 }
 
 func names(ps []person.Person) []string {

@@ -1,0 +1,2 @@
+-- create "users" table
+CREATE TABLE `users` (`id` char(36) NOT NULL, `issuer` varchar(255) NOT NULL, `subject` varchar(255) NOT NULL, `email` varchar(320) NOT NULL DEFAULT "", `name` varchar(255) NOT NULL DEFAULT "", `created_at` datetime(6) NOT NULL, `updated_at` datetime(6) NOT NULL, PRIMARY KEY (`id`), UNIQUE INDEX `user_issuer_subject` (`issuer`, `subject`)) CHARSET utf8mb4 COLLATE utf8mb4_bin;
