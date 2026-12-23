@@ -231,6 +231,37 @@ podman compose down -v           # full reset incl. volumes (needed after master
   the container socket; without it every route returns 404.
 - Zitadel is published on `PROXY_HTTP_PUBLISHED_PORT`; `ZITADEL_EXTERNALPORT` must always
   match it. Console: `/ui/console`.
+- Changing the port of an initialised instance: update both variables and recreate the
+  containers, then set the base URI of "Login V2" (console: Default settings > Features)
+  to `<issuer>/ui/v2/login/`. It is stored in the database, so sign-in keeps redirecting
+  to the old port until then (correct the port in the address bar to get in once).
+
+Setup for sign-in (once per instance, in the console, as a user with `IAM_OWNER`;
+without that role the console only shows the user's own profile):
+
+1. Create the project `open-diocese` and in it the application `web-client`: type Web,
+   authentication method "Code" (with client secret; the web-client uses PKCE as well).
+   Development mode on for `http://` addresses only, never in production.
+2. Redirect URI `<WEB_CLIENT_URL>/auth/callback`, post logout URI `<WEB_CLIENT_URL>/`
+   (with the trailing slash).
+3. Copy the client ID and secret (shown only once) to `OIDC_CLIENT_ID` and
+   `OIDC_CLIENT_SECRET` in `web-client/.env`.
+4. In the application (each section has its own save button): enable the grant type
+   "Refresh Token"; under the token settings choose the token type JWT (the API cannot
+   verify opaque tokens) and enable "Include user's profile info in the ID Token" (the
+   header shows the name). Leave the role options off; roles live in the platform.
+5. Set `OIDC_AUDIENCES` in `server/.env` to the **project ID**. The access token's `aud`
+   holds the client ID and the project ID; the project ID also covers applications added
+   to the project later. If it does not match, the API answers 401 and logs the
+   token's audiences (`auth: rejected token: … audience [...] not accepted`).
+6. Default settings > OIDC token lifetime: access token 0.25 hours (15 minutes; the
+   default is 12 hours). The API does not ask Zitadel about a token, so it stays valid
+   until it expires. The web-client refreshes it on its own.
+7. Self-registration (Default settings > Login behavior, "User Registration allowed") is
+   on by default. The API has no permissions yet, so every account sees all persons: turn
+   it off before the instance is reachable from outside.
+
+The access token carries no email or name, so these columns in `users` stay empty.
 
 ## Architecture decisions
 
