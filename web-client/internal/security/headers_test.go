@@ -15,7 +15,7 @@ func TestHeaders(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
 	for name, want := range map[string]string{
-		"Content-Security-Policy":      ContentSecurityPolicy,
+		"Content-Security-Policy":      ContentSecurityPolicy(),
 		"X-Content-Type-Options":       "nosniff",
 		"X-Frame-Options":              "DENY",
 		"Referrer-Policy":              "same-origin",
@@ -57,8 +57,21 @@ func TestHeadersOnErrors(t *testing.T) {
 // Guards the policy against accidental weakening.
 func TestPolicyIsStrict(t *testing.T) {
 	for _, forbidden := range []string{"'unsafe-inline'", "'unsafe-eval'", "*", "data:", "http:", "https:"} {
-		if strings.Contains(ContentSecurityPolicy, forbidden) {
+		if strings.Contains(ContentSecurityPolicy(), forbidden) {
 			t.Errorf("policy contains %s", forbidden)
 		}
+	}
+}
+
+// The origin is allowed for form-action only; every other directive stays the same.
+func TestFormActionOrigins(t *testing.T) {
+	const origin = "https://issuer.example.org"
+	rec := httptest.NewRecorder()
+	Headers(http.NotFoundHandler(), origin).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	got := rec.Header().Get("Content-Security-Policy")
+	want := strings.Replace(ContentSecurityPolicy(), "form-action 'self';", "form-action 'self' "+origin+";", 1)
+	if got != want || !strings.Contains(got, origin) {
+		t.Errorf("CSP = %q, want %q", got, want)
 	}
 }

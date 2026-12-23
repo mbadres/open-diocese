@@ -40,10 +40,32 @@ templ header() {
 						<li><a href="/persons" class="text-muted-foreground transition-colors hover:text-foreground">Persons</a></li>
 					</ul>
 				</nav>
-				@themeToggle()
+				<div class="flex items-center gap-2">
+					@account()
+					@themeToggle()
+				</div>
 			</div>
 		</div>
 	</header>
+}
+
+// account shows who is signed in with a sign-out button, or a sign-in link. Signing
+// out is a form because /logout accepts only POST.
+templ account() {
+	if v := currentViewer(ctx); v.SignedIn {
+		if v.Name != "" {
+			<span class="max-w-40 truncate text-sm text-muted-foreground" title={ v.Name }>{ v.Name }</span>
+		}
+		<form method="post" action="/logout">
+			@button.Button(button.Props{Type: button.TypeSubmit, Variant: button.VariantOutline, Size: button.SizeSm}) {
+				Sign out
+			}
+		</form>
+	} else {
+		@button.Button(button.Props{Href: "/login", Variant: button.VariantOutline, Size: button.SizeSm}) {
+			Sign in
+		}
+	}
 }
 
 // footer closes every page. Outside production it shows which build is running;

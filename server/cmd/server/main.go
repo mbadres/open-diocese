@@ -43,7 +43,7 @@ func run() error {
 	}
 	log.Printf("starting %s", info)
 
-	addr := ":" + envOr("PORT", "8080")
+	addr := ":" + envOr("PORT", "8081")
 
 	// Fail on typos instead of silently picking a default.
 	docsEnabled, err := strconv.ParseBool(envOr("API_DOCUMENTATION_ENABLED", "true"))

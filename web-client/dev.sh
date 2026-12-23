@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Development mode with live reload, the counterpart of `npm run dev`.
 #
-#   ./dev.sh   then open http://localhost:7331 (the templ proxy, not :8081)
+#   ./dev.sh   then open http://localhost:7331 (the templ proxy, not :8082)
 #
 # Watches and rebuilds on save:
 #   - .templ / .go  -> templ regenerates, the server is rebuilt and restarted
@@ -28,7 +28,7 @@ if [[ -f .env ]]; then
 		export "$key=$value"
 	done <.env
 fi
-port="${PORT:-8081}"
+port="${PORT:-8082}"
 proxy_port=7331 # templ's default proxy port
 
 # Fail fast if a port is taken (e.g. by the "Web-Client" launch config or another

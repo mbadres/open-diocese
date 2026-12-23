@@ -47,6 +47,19 @@ func (f *fakePersons) Get(_ context.Context, id uuid.UUID) (Person, error) {
 	return Person{}, ErrNotFound
 }
 
+// signedIn stands in for auth.RequireLogin with a signed-in user.
+func signedIn(next http.Handler) http.Handler { return next }
+
+// viewer stands in for auth.Viewer.
+func viewer(name string, signedIn bool) func(*http.Request) (string, bool) {
+	return func(*http.Request) (string, bool) { return name, signedIn }
+}
+
+// signedOut stands in for auth.RequireLogin without a session.
+func signedOut(http.Handler) http.Handler {
+	return http.RedirectHandler("/login", http.StatusSeeOther)
+}
+
 func get(t *testing.T, svc PersonsService, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	return getWith(t, testInfo, svc, path)
@@ -55,7 +68,7 @@ func get(t *testing.T, svc PersonsService, path string) *httptest.ResponseRecord
 func getWith(t *testing.T, info appinfo.Info, svc PersonsService, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	mux := http.NewServeMux()
-	Register(mux, info, svc)
+	Register(mux, info, svc, Options{RequireLogin: signedIn, Viewer: viewer("Anna Beispiel", true)})
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
@@ -113,7 +126,7 @@ func TestUnknownPath(t *testing.T) {
 // Wrong methods on known paths get the 404 page too (the catch-all matches them).
 func TestWrongMethod(t *testing.T) {
 	mux := http.NewServeMux()
-	Register(mux, testInfo, sample())
+	Register(mux, testInfo, sample(), Options{RequireLogin: signedIn})
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/persons", nil))
 	wantErrorPage(t, rec, http.StatusNotFound, "Page not found")
@@ -126,7 +139,7 @@ func TestNotFoundWithAPIDown(t *testing.T) {
 
 func TestHead(t *testing.T) {
 	mux := http.NewServeMux()
-	Register(mux, testInfo, sample())
+	Register(mux, testInfo, sample(), Options{RequireLogin: signedIn})
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodHead, "/", nil))
 	if rec.Code != http.StatusOK || rec.Body.Len() != 0 {
@@ -272,5 +285,98 @@ func TestVersionHiddenInProduction(t *testing.T) {
 		if strings.Contains(rec.Body.String(), leak) {
 			t.Errorf("production page contains %q", leak)
 		}
+	}
+}
+
+func TestErrorRenderer(t *testing.T) {
+	render := ErrorRenderer(testInfo)
+	for _, tt := range []struct {
+		status     int
+		wantStatus int
+		wantTitle  string
+	}{
+		{http.StatusBadRequest, http.StatusBadRequest, "Sign-in failed"},
+		{http.StatusNotFound, http.StatusNotFound, "Page not found"},
+		{http.StatusInternalServerError, http.StatusInternalServerError, "Something went wrong"},
+		// Anything else is treated as a server error.
+		{http.StatusTeapot, http.StatusInternalServerError, "Something went wrong"},
+	} {
+		rec := httptest.NewRecorder()
+		render(rec, httptest.NewRequest(http.MethodGet, "/auth/callback", nil), tt.status, errors.New("secret internal detail"))
+		wantErrorPage(t, rec, tt.wantStatus, tt.wantTitle)
+		if strings.Contains(rec.Body.String(), "secret") {
+			t.Errorf("status %d: response leaks the internal error", tt.status)
+		}
+		if !strings.Contains(rec.Body.String(), testInfo.Name) {
+			t.Errorf("status %d: page lacks the app info", tt.status)
+		}
+	}
+}
+
+func TestRequireLogin(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux, testInfo, sample(), Options{RequireLogin: signedOut})
+	for path, want := range map[string]int{
+		"/persons":                   http.StatusSeeOther,
+		"/persons/" + maxID.String(): http.StatusSeeOther,
+		"/persons/not-a-uuid":        http.StatusSeeOther,
+		"/":                          http.StatusOK,
+		"/nope":                      http.StatusNotFound,
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != want {
+			t.Errorf("GET %s: status = %d, want %d", path, rec.Code, want)
+		}
+		if strings.Contains(rec.Body.String(), "Mustermann") {
+			t.Errorf("GET %s: shows personal data without sign-in", path)
+		}
+	}
+}
+
+func TestRegisterRequiresRequireLogin(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("Register without RequireLogin did not panic")
+		}
+	}()
+	Register(http.NewServeMux(), testInfo, sample(), Options{})
+}
+
+func TestHeaderShowsViewer(t *testing.T) {
+	const (
+		signOutForm = `<form method="post" action="/logout"`
+		signInLink  = `href="/login"`
+	)
+	for _, tt := range []struct {
+		name         string
+		viewer       func(*http.Request) (string, bool)
+		want, reject []string
+	}{
+		{"signed in", viewer("Anna Beispiel", true), []string{"Anna Beispiel", signOutForm, `type="submit"`}, []string{signInLink}},
+		{"signed in without name", viewer("", true), []string{signOutForm}, []string{signInLink}},
+		{"name is escaped", viewer("<b>Anna</b>", true), []string{"&lt;b&gt;Anna"}, []string{"<b>Anna"}},
+		{"signed out", viewer("", false), []string{signInLink}, []string{signOutForm}},
+		{"no Viewer", nil, []string{signInLink}, []string{signOutForm}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			Register(mux, testInfo, sample(), Options{RequireLogin: signedIn, Viewer: tt.viewer})
+			for _, path := range []string{"/", "/persons", "/nope"} {
+				rec := httptest.NewRecorder()
+				mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+				body := rec.Body.String()
+				for _, s := range tt.want {
+					if !strings.Contains(body, s) {
+						t.Errorf("GET %s: body does not contain %q", path, s)
+					}
+				}
+				for _, s := range tt.reject {
+					if strings.Contains(body, s) {
+						t.Errorf("GET %s: body contains %q", path, s)
+					}
+				}
+			}
+		})
 	}
 }

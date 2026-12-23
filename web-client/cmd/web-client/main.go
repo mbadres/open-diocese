@@ -10,6 +10,7 @@ import (
 	"github.com/mbadres/open-diocese/web-client/assets"
 	"github.com/mbadres/open-diocese/web-client/internal/apiclient"
 	"github.com/mbadres/open-diocese/web-client/internal/appinfo"
+	"github.com/mbadres/open-diocese/web-client/internal/auth"
 	"github.com/mbadres/open-diocese/web-client/internal/backend"
 	"github.com/mbadres/open-diocese/web-client/internal/pages"
 	"github.com/mbadres/open-diocese/web-client/internal/security"
@@ -30,9 +31,9 @@ func main() {
 	}
 	log.Printf("starting %s", info)
 
-	addr := ":" + envOr("PORT", "8081")
+	addr := ":" + envOr("PORT", "8082")
 	// Must include the API's base path; the generated client does not add it.
-	apiURL := envOr("API_URL", "http://localhost:8080/api/v1")
+	apiURL := envOr("API_URL", "http://localhost:8081/api/v1")
 
 	// The default http.Client never times out, so a hanging API would hang every page.
 	httpClient := &http.Client{Timeout: 10 * time.Second}
@@ -50,16 +51,37 @@ func main() {
 		log.Printf("development mode: serving assets from %s", dir)
 	}
 
+	authConfig, err := auth.ConfigFromEnv(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	sessions := auth.NewSessionManager(authConfig)
+	authenticator := auth.New(authConfig, sessions, httpClient, pages.ErrorRenderer(info))
+
+	// Everything that needs the session.
+	app := http.NewServeMux()
+	authenticator.Register(app)
+	pages.Register(app, info, backend.NewPersons(client), pages.Options{
+		RequireLogin: authenticator.RequireLogin,
+		Viewer:       authenticator.Viewer,
+	})
+
+	// Assets stay outside the session: it sets a cookie on every response, which must
+	// not end up on publicly cacheable files.
 	mux := http.NewServeMux()
 	assets.Register(mux) // static files (CSS, JS)
-	pages.Register(mux, info, backend.NewPersons(client))
+	mux.Handle("/", sessions.LoadAndSave(app))
+
+	// From the outside in: headers on every response (CSP etc., with the provider as
+	// a target of the sign-out form), then reject POSTs from other sites.
+	handler := security.Headers(http.NewCrossOriginProtection().Handler(mux), authConfig.IssuerOrigin())
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           security.Headers(mux), // CSP etc. on every response
-		ReadHeaderTimeout: 5 * time.Second,       // protects against slow-header (Slowloris) attacks
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second, // protects against slow-header (Slowloris) attacks
 	}
 
-	log.Printf("web-client listening on %s (api: %s)", addr, apiURL) // matched by .vscode/launch.json
+	log.Printf("web-client listening on %s (api: %s, issuer: %s)", addr, apiURL, authConfig.IssuerURL) // matched by .vscode/launch.json
 	log.Fatal(srv.ListenAndServe())
 }

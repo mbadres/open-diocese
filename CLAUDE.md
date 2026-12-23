@@ -67,7 +67,7 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/docs/` — serves the spec and a vendored Scalar API reference at `/api/docs/`
   with a strict CSP (no external resources at runtime). `scalar.js` is a pinned, vendored
   copy; its version and sha256 are documented in `docs.go`.
-- `cmd/server/main.go` — wiring. Config via env: `PORT` (default 8080),
+- `cmd/server/main.go` — wiring. Config via env: `PORT` (has a default),
   `API_DOCUMENTATION_ENABLED` (default true, parsed strictly), the database (`DATABASE_DRIVER`
   `postgres` | `mysql` strict; `DATABASE_HOST` default `localhost`; `DATABASE_PORT` empty = 5432 /
   3306; `DATABASE_USER`, `DATABASE_NAME` required; `DATABASE_PASSWORD` never logged), OIDC
@@ -81,11 +81,21 @@ Single repo, one Go module per subproject (no Go workspace).
 
 - `internal/apiclient/` — generated client (`client.gen.go`) from
   `../server/openapi/openapi.yaml`. Never edit by hand; change the spec and regenerate.
+- `internal/auth/` — OIDC sign-in (code flow with PKCE, `x/oauth2` + go-oidc). Tokens
+  stay in the in-memory `scs` session (lost on restart; one process only), the browser
+  only gets the cookie. `/login`, `/auth/callback`, `POST /logout` (also at the
+  provider); `RequireLogin` refreshes tokens 30 s before expiry and puts the access
+  token into the context (`AccessToken`); `Viewer` for the header. Discovery runs on
+  first use. Session values: strings and `int64` only (gob). Tests run against
+  `fakeProvider` (`provider_test.go`).
 - `internal/backend/` — adapts the generated client to the interfaces the pages need.
-  The only package that knows the API's wire types.
+  The only package that knows the API's wire types. Pass `bearerToken` to every API call.
 - `internal/pages/` — templ pages and handlers. Own view models (`pages.Person`) and
   interfaces (`PersonsService`), independent of wire types. `*_templ.go` files are generated.
-  `HomePage` is static on purpose so it renders when the API is down.
+  `HomePage` is static on purpose so it renders when the API is down. Register pages
+  with data through `protected` (`Options.RequireLogin`, required); home and error pages
+  are public. A 401 from the API shows the 500 page, never a redirect to `/login` (the
+  provider signs in silently, so it would loop).
 - `assets/` — embeds the built CSS/JS (`output.css`, `js/`) and the hand-written,
   committed files in `assets/static/` (e.g. `theme.js`, dark mode) and serves them under
   `/assets/`. Own JS lives in files, never inline, so a strict CSP stays possible. Only embedded files are served (no directory listings). Use
@@ -100,13 +110,16 @@ Single repo, one Go module per subproject (no Go workspace).
   (title, header, footer). The footer shows version and environment except in
   `production` (no release fingerprinting).
 - `internal/security/` — middleware wrapping the whole web-client: strict CSP (`'self'`
-  only, no inline scripts/styles/handlers), nosniff, `X-Frame-Options`, `Referrer-Policy`,
+  only, no inline scripts/styles/handlers; `form-action` also allows the issuer's origin
+  for the sign-out redirect), nosniff, `X-Frame-Options`, `Referrer-Policy`,
   COOP/CORP, `Permissions-Policy`, and `Cache-Control: no-store` by default (pages hold
   personal data; assets override it). HSTS is left to the TLS-terminating reverse proxy.
   `TestPagesAreCSPCompatible` (pages) fails if a page renders something the CSP blocks.
-- `cmd/web-client/main.go` — wiring. Env: `PORT` (default 8081), `API_URL`
-  (default `http://localhost:8080/api/v1`, must include the base path). HTTP client has
-  a 10 s timeout.
+- `cmd/web-client/main.go` — wiring. Env: `PORT`, `API_URL` (both have
+  defaults; `API_URL` must include the base path), and required: `WEB_CLIENT_URL` (public
+  address, no path), `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (never
+  logged). HTTP client has a 10 s timeout. Assets are served outside the session (no
+  cookie on cacheable files); `http.CrossOriginProtection` rejects cross-site POSTs.
 
 ## Commands
 
@@ -122,14 +135,14 @@ checkout and before every build.
 cd server
 go generate ./...        # regenerate internal/api/api.gen.go from the spec
 go test ./...
-go run ./cmd/server      # http://localhost:8080/api/docs/
+go run ./cmd/server      # API reference at /api/docs/
 
 # web-client
 cd web-client
 go generate ./...        # apiclient, templ (*_templ.go), JS bundle, output.css
 go test ./...
-go run ./cmd/web-client  # http://localhost:8081/
-./dev.sh                 # live reload via templ proxy: http://localhost:7331/
+go run ./cmd/web-client
+./dev.sh                 # live reload via the templ proxy
 ```
 
 `web-client/dev.sh` (VS Code task "Dev (web-client)") runs `go generate`, then watches
@@ -216,16 +229,8 @@ podman compose down -v           # full reset incl. volumes (needed after master
   `/opt/podman/bin`; `podman compose` delegates to `docker-compose`.
 - The Podman VM enforces SELinux. Traefik needs `security_opt: [label=disable]` to read
   the container socket; without it every route returns 404.
-- Zitadel is published on port **58081** (`PROXY_HTTP_PUBLISHED_PORT` and
-  `ZITADEL_EXTERNALPORT` must always match). Console: `http://localhost:58081/ui/console`.
-
-### Ports
-
-| Service | Port |
-|---|---|
-| server (API) | 8080 |
-| web-client | 8081 |
-| Zitadel (via Traefik) | 58081 |
+- Zitadel is published on `PROXY_HTTP_PUBLISHED_PORT`; `ZITADEL_EXTERNALPORT` must always
+  match it. Console: `/ui/console`.
 
 ## Architecture decisions
 

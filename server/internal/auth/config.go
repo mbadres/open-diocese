@@ -22,7 +22,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	if issuer == "" {
 		return Config{}, errors.New("OIDC_ISSUER_URL is required")
 	}
-	// url.Parse accepts "localhost:58081" (scheme "localhost"), so check the parts.
+	// url.Parse accepts "localhost:9000" (scheme "localhost"), so check the parts.
 	u, err := url.Parse(issuer)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return Config{}, fmt.Errorf("OIDC_ISSUER_URL: %q is not an absolute http(s) URL", issuer)

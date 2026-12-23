@@ -96,7 +96,8 @@ permissions exist.
    local paths, otherwise `/`).
 5. Page handlers call the API with `Authorization: Bearer <access token>`. If the token
    expires within 30 s, the web-client refreshes it first and stores the new tokens. If
-   refreshing fails, the session ends and the user is sent to `/login`.
+   the provider rejects the refresh, the session ends and the user is sent to `/login`;
+   if the provider is down, the 500 page is shown and the session is kept.
 6. `POST /logout`: destroys the session, then redirects to the provider's
    `end_session_endpoint` (from discovery) with `id_token_hint` and
    `post_logout_redirect_uri` = the web-client's base URL. Without that endpoint:
@@ -117,7 +118,10 @@ permissions exist.
   the configured issuer URL; `TestPagesAreCSPCompatible` keeps guarding it.
 - `PersonsService` stays free of OIDC: the backend adapter takes the access token from
   the request context (put there by the auth middleware).
-- API answers 401 → session is treated as expired → redirect to `/login`.
+- API answers 401 → the 500 error page, with the cause in the log; no redirect to
+  `/login`. Expired tokens are refreshed beforehand, so a 401 means a configuration
+  error (e.g. wrong audience), and the provider's silent sign-in would cause an
+  endless redirect loop.
 - Provider discovery happens on first use (`/login`), not at startup, and is retried
   when it failed: the web-client starts and the home page renders while the provider
   is down; `/login` then shows the 500 error page. Configuration errors (missing env)
@@ -153,8 +157,8 @@ permissions exist.
 web-client `.env`:
 
 ```
-WEB_CLIENT_URL="http://localhost:8081"          # public base URL; callback = + /auth/callback
-OIDC_ISSUER_URL="http://localhost:58081"
+WEB_CLIENT_URL="…"                              # public base URL; callback = + /auth/callback
+OIDC_ISSUER_URL="…"
 OIDC_CLIENT_ID="…"
 OIDC_CLIENT_SECRET="…"                          # never logged
 ```
@@ -162,7 +166,7 @@ OIDC_CLIENT_SECRET="…"                          # never logged
 server `.env`:
 
 ```
-OIDC_ISSUER_URL="http://localhost:58081"
+OIDC_ISSUER_URL="…"
 OIDC_AUDIENCES="…"                              # comma-separated; web-client now, mobile client later
 ```
 

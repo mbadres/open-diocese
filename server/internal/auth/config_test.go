@@ -13,14 +13,14 @@ func env(m map[string]string) func(string) string {
 
 func TestConfigFromEnv(t *testing.T) {
 	cfg, err := ConfigFromEnv(env(map[string]string{
-		"OIDC_ISSUER_URL": "http://localhost:58081",
+		"OIDC_ISSUER_URL": "https://issuer.example.org",
 		"OIDC_AUDIENCES":  " a , b ",
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.IssuerURL != "http://localhost:58081" {
-		t.Errorf("IssuerURL = %q, want %q", cfg.IssuerURL, "http://localhost:58081")
+	if cfg.IssuerURL != "https://issuer.example.org" {
+		t.Errorf("IssuerURL = %q, want %q", cfg.IssuerURL, "https://issuer.example.org")
 	}
 	if want := []string{"a", "b"}; !slices.Equal(cfg.Audiences, want) {
 		t.Errorf("Audiences = %q, want %q", cfg.Audiences, want)
@@ -35,7 +35,7 @@ func TestConfigFromEnvErrors(t *testing.T) {
 		wantVar string // the variable the error message must name
 	}{
 		{"missing issuer", map[string]string{"OIDC_AUDIENCES": "a"}, "OIDC_ISSUER_URL"},
-		{"issuer without scheme", map[string]string{"OIDC_ISSUER_URL": "localhost:58081", "OIDC_AUDIENCES": "a"}, "OIDC_ISSUER_URL"},
+		{"issuer without scheme", map[string]string{"OIDC_ISSUER_URL": "issuer.example.org:9000", "OIDC_AUDIENCES": "a"}, "OIDC_ISSUER_URL"},
 		{"issuer not http(s)", map[string]string{"OIDC_ISSUER_URL": "ftp://issuer.example.org", "OIDC_AUDIENCES": "a"}, "OIDC_ISSUER_URL"},
 		{"issuer without host", map[string]string{"OIDC_ISSUER_URL": "https://", "OIDC_AUDIENCES": "a"}, "OIDC_ISSUER_URL"},
 		{"missing audiences", map[string]string{"OIDC_ISSUER_URL": issuer}, "OIDC_AUDIENCES"},
