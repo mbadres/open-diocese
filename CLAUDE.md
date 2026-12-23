@@ -52,6 +52,11 @@ Single repo, one Go module per subproject (no Go workspace).
   `Identity` (issuer, subject, optional email/name from the token), `User` (own UUID),
   `Store.Ensure` (find or create by issuer + subject; empty values never erase stored
   ones), `WithUser`/`FromContext` for the request context, `MemoryStore` for tests.
+- `internal/auth/` — bearer token check. `Verifier` (go-oidc: discovery, JWKS, signature,
+  `iss`, `exp`, `nbf`; then `sub` present and `aud` containing a configured audience;
+  every failure wraps `ErrInvalidToken`), `Authenticate` middleware (401 with
+  `WWW-Authenticate`, reason only in the log; calls `Store.Ensure`, puts the user into
+  the context), `ConfigFromEnv`. Tests sign JWTs with `crypto/rsa` (`signToken`), no HTTP.
 - `internal/database/` — `ConfigFromEnv` (`DATABASE_*` fields; the URL/DSN is built here,
   escaped), `Open` (pool limits, 5 s ping; MySQL always gets `parseTime`), `Migrate`
   (golang-migrate on a separate connection, MySQL with `multiStatements`), `NewClient`
@@ -65,9 +70,12 @@ Single repo, one Go module per subproject (no Go workspace).
 - `cmd/server/main.go` — wiring. Config via env: `PORT` (default 8080),
   `API_DOCUMENTATION_ENABLED` (default true, parsed strictly), the database (`DATABASE_DRIVER`
   `postgres` | `mysql` strict; `DATABASE_HOST` default `localhost`; `DATABASE_PORT` empty = 5432 /
-  3306; `DATABASE_USER`, `DATABASE_NAME` required; `DATABASE_PASSWORD` never logged), plus the app info
-  below. At startup: migrate, open, and in `development` seed
-  `SamplePersons()` into an empty table. An unreachable database exits within ~5 s.
+  3306; `DATABASE_USER`, `DATABASE_NAME` required; `DATABASE_PASSWORD` never logged), OIDC
+  (`OIDC_ISSUER_URL`, an absolute http(s) URL, and `OIDC_AUDIENCES`, comma-separated,
+  both required; `auth.ConfigFromEnv`), plus the app info below. At startup: OIDC
+  discovery first (an unreachable issuer exits within ~10 s, before any migration), then
+  migrate, open, and in `development` seed `SamplePersons()` into an empty table. An
+  unreachable database exits within ~5 s.
 
 ### web-client
 

@@ -6,7 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/mbadres/open-diocese/server/internal/user"
@@ -34,6 +36,9 @@ func NewVerifier(ctx context.Context, issuerURL string, audiences []string) (*Ve
 	if len(audiences) == 0 {
 		return nil, errors.New("no token audiences configured")
 	}
+	// go-oidc uses this client for discovery and for every later key download;
+	// without it, it falls back to http.DefaultClient, which never times out.
+	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: httpTimeout})
 	provider, err := oidc.NewProvider(ctx, issuerURL)
 	if err != nil {
 		return nil, fmt.Errorf("discover OIDC provider: %w", err)
@@ -42,6 +47,9 @@ func NewVerifier(ctx context.Context, issuerURL string, audiences []string) (*Ve
 	tokens := provider.Verifier(&oidc.Config{SkipClientIDCheck: true})
 	return newVerifier(tokens, audiences), nil
 }
+
+// httpTimeout bounds each request to the provider (discovery, key downloads).
+const httpTimeout = 10 * time.Second
 
 // newVerifier lets tests supply a verifier with static keys.
 func newVerifier(tokens *oidc.IDTokenVerifier, audiences []string) *Verifier {

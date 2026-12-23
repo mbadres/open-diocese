@@ -8,10 +8,12 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mbadres/open-diocese/server/internal/api"
 	"github.com/mbadres/open-diocese/server/internal/appinfo"
+	"github.com/mbadres/open-diocese/server/internal/auth"
 	"github.com/mbadres/open-diocese/server/internal/database"
 	"github.com/mbadres/open-diocese/server/internal/docs"
 	"github.com/mbadres/open-diocese/server/internal/person"
@@ -49,14 +51,23 @@ func run() error {
 		return fmt.Errorf("API_DOCUMENTATION_ENABLED: %w", err)
 	}
 
-	store, closeDB, err := openStore(context.Background(), info.Environment)
+	// Before the database, so a wrong configuration exits before any migration runs.
+	verifier, err := newVerifier()
+	if err != nil {
+		return err
+	}
+
+	persons, users, closeDB, err := openStores(context.Background(), info.Environment)
 	if err != nil {
 		return err
 	}
 	defer closeDB()
 
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.NewRouter(api.NewServer(store), api.Options{Docs: docsEnabled}))
+	mux.Handle("/api/", api.NewRouter(api.NewServer(persons), api.Options{
+		Docs:         docsEnabled,
+		Authenticate: auth.Authenticate(verifier, users),
+	}))
 	if docsEnabled {
 		log.Printf("API reference enabled at %s", docs.DocsPath)
 	}
@@ -71,34 +82,54 @@ func run() error {
 	return srv.ListenAndServe()
 }
 
-// openStore connects to the database configured by the DATABASE_* variables, applies
-// pending migrations and, in development, inserts sample persons into an empty
-// table. The password is never logged.
-func openStore(ctx context.Context, environment appinfo.Environment) (*storage.Persons, func() error, error) {
+// newVerifier reads the OIDC_* variables and runs discovery against the issuer. It
+// fails within discoveryTimeout if the issuer is unreachable.
+func newVerifier() (*auth.Verifier, error) {
+	cfg, err := auth.ConfigFromEnv(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), discoveryTimeout)
+	defer cancel()
+	verifier, err := auth.NewVerifier(ctx, cfg.IssuerURL, cfg.Audiences)
+	if err != nil {
+		return nil, fmt.Errorf("OIDC issuer %s: %w", cfg.IssuerURL, err)
+	}
+	log.Printf("accepting tokens from %s for %s", cfg.IssuerURL, strings.Join(cfg.Audiences, ", "))
+	return verifier, nil
+}
+
+// discoveryTimeout bounds the OIDC discovery at startup.
+const discoveryTimeout = 10 * time.Second
+
+// openStores connects to the database configured by the DATABASE_* variables,
+// applies pending migrations and, in development, inserts sample persons into an
+// empty table. Both stores share one client. The password is never logged.
+func openStores(ctx context.Context, environment appinfo.Environment) (*storage.Persons, *storage.Users, func() error, error) {
 	cfg, err := database.ConfigFromEnv(os.Getenv)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := database.Migrate(ctx, cfg); err != nil {
-		return nil, nil, fmt.Errorf("database migration: %w", err)
+		return nil, nil, nil, fmt.Errorf("database migration: %w", err)
 	}
 	db, err := database.Open(ctx, cfg)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	client := database.NewClient(db, cfg.Driver)
-	store := storage.NewPersons(client)
+	persons := storage.NewPersons(client)
 	log.Printf("using %s", cfg)
 
 	if environment == appinfo.Development {
-		seeded, err := store.SeedIfEmpty(ctx, person.SamplePersons())
+		seeded, err := persons.SeedIfEmpty(ctx, person.SamplePersons())
 		if err != nil {
 			client.Close()
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if seeded {
 			log.Printf("inserted %d sample persons (development)", len(person.SamplePersons()))
 		}
 	}
-	return store, client.Close, nil
+	return persons, storage.NewUsers(client), client.Close, nil
 }
