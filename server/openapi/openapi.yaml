@@ -4,6 +4,8 @@ info:
   version: 0.1.0
 servers:
   - url: /api/v1
+security:
+  - bearerAuth: []
 paths:
   /ping:
     get:
@@ -16,6 +18,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Pong"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /persons:
     get:
       operationId: getPersons
@@ -29,6 +33,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Person"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /persons/{id}:
     get:
       operationId: getPersonsByID
@@ -53,12 +59,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           description: No person with this id exists.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /users/me:
+    get:
+      operationId: getUsersMe
+      summary: The signed-in user
+      responses:
+        "200":
+          description: The user the bearer token belongs to.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
     Pong:
@@ -86,3 +107,28 @@ components:
         message:
           type: string
           example: "The id is not a valid UUID."
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: Empty if the identity provider did not send one.
+        name:
+          type: string
+          description: Empty if the identity provider did not send one.
+  responses:
+    Unauthorized:
+      description: No valid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

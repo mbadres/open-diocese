@@ -38,7 +38,11 @@ Single repo, one Go module per subproject (no Go workspace).
 - `internal/api/` — HTTP layer. `api.gen.go` is generated (oapi-codegen, std `net/http`
   strict server). `server.go` implements `StrictServerInterface`; handlers stay thin and
   map domain types to API types. `router.go` mounts everything under `BasePath`
-  (`/api/v1`); a test enforces it matches `servers[0].url` in the spec. Every response
+  (`/api/v1`); a test enforces it matches `servers[0].url` in the spec.
+  `Options.Authenticate` (required, `NewRouter` panics without it) wraps all operations,
+  so unauthenticated requests get 401 before any parameter parsing; the spec and the
+  docs page stay public. `api` does not import `auth`; `main` passes the middleware in.
+  Every response
   gets `nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and a
   `default-src 'none'` CSP; the docs page sets its own CSP.
 - `internal/person/` — domain package for persons. No HTTP or database knowledge.

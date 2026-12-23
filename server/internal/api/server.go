@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/mbadres/open-diocese/server/internal/person"
+	"github.com/mbadres/open-diocese/server/internal/user"
 )
 
 // Server implements the generated StrictServerInterface.
@@ -49,6 +50,18 @@ func (s *Server) GetPersonsByID(ctx context.Context, req GetPersonsByIDRequestOb
 		return nil, err
 	}
 	return GetPersonsByID200JSONResponse(toAPIPerson(p)), nil
+}
+
+// GetUsersMe returns the signed-in user, which the authentication middleware put
+// into the context.
+func (s *Server) GetUsersMe(ctx context.Context, _ GetUsersMeRequestObject) (GetUsersMeResponseObject, error) {
+	u, ok := user.FromContext(ctx)
+	if !ok {
+		// Only reachable through a wiring mistake: Authenticate let the request pass
+		// without a user.
+		return GetUsersMe401JSONResponse{UnauthorizedJSONResponse{Message: "authentication required"}}, nil
+	}
+	return GetUsersMe200JSONResponse{ID: u.ID, Email: u.Email, Name: u.Name}, nil
 }
 
 func toAPIPerson(p person.Person) Person {
