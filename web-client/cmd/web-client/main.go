@@ -31,9 +31,9 @@ func main() {
 	}
 	log.Printf("starting %s", info)
 
-	addr := ":" + envOr("PORT", "8082")
+	addr := ":" + envOr("PORT", "8083")
 	// Must include the API's base path; the generated client does not add it.
-	apiURL := envOr("API_URL", "http://localhost:8081/api/v1")
+	apiURL := envOr("API_URL", "http://localhost:8082/api/v1")
 
 	// The default http.Client never times out, so a hanging API would hang every page.
 	httpClient := &http.Client{Timeout: 10 * time.Second}
